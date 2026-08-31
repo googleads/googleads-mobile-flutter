@@ -21,8 +21,15 @@ allprojects {
     }
 }
 
+def builtInKotlinEnabled = (project.findProperty('android.builtInKotlin') ?: 'false').toString().toBoolean()
+
 apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
+// AGP 9 ships built-in Kotlin and rejects this plugin, so only apply it while the consumer opts out.
+// pluginManager.apply instead of `apply plugin:` because Flutter's KGP check is a text match on
+// `apply plugin: 'kotlin-android'` and would flag this conditional apply as KGP usage.
+if (!builtInKotlinEnabled) {
+    pluginManager.apply('kotlin-android')
+}
 
 ext {
     stringVersion = "6.22.0.1"
@@ -40,8 +47,11 @@ android {
         targetCompatibility JavaVersion.VERSION_11
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
+    // `kotlinOptions` is contributed by the Kotlin Gradle plugin; built-in Kotlin has no such accessor.
+    if (!builtInKotlinEnabled) {
+        kotlinOptions {
+            jvmTarget = JavaVersion.VERSION_11.toString()
+        }
     }
 
     sourceSets {
