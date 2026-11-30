@@ -25,7 +25,7 @@ rootProject.allprojects {
 apply plugin: 'com.android.library'
 
 android {
-    def dartEnvironmentVariables = []
+    def dartEnvironmentVariables = [:]
     if (project.hasProperty('dart-defines')) {
         dartEnvironmentVariables = project.property('dart-defines')
                 .split(',')
