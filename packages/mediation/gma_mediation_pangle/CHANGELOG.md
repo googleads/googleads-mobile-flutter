@@ -1,5 +1,7 @@
 ## Pangle Flutter Mediation Adapter Changelog
 
+#### Version 4.3.1 (In progress)
+
 #### Version 4.3.0
 - Supports [Pangle Android adapter version 8.4.0.5.0](https://github.com/googleads/googleads-mobile-android-mediation/blob/main/ThirdPartyAdapters/pangle/CHANGELOG.md#version-84050).
 - Supports [Pangle iOS adapter version 8.4.0.5.0](https://github.com/googleads/googleads-mobile-ios-mediation/blob/main/adapters/Pangle/CHANGELOG.md#version-84050).
