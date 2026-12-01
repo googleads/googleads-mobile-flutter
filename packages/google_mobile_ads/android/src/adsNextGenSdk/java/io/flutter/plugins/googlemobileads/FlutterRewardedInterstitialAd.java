@@ -38,9 +38,7 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
   @NonNull private final FlutterAdLoader flutterAdLoader;
   @Nullable private final FlutterAdRequest request;
   @Nullable private final FlutterAdManagerAdRequest adManagerRequest;
-  @Nullable RewardedInterstitialAd rewardedInterstitialAd;
-  private boolean disposed = false;
-  private boolean showing = false;
+  @NonNull private final AdHolder<RewardedInterstitialAd> adHolder = new AdHolder<>();
 
   /** Constructor for AdMob Ad Request. */
   public FlutterRewardedInterstitialAd(
@@ -74,7 +72,7 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void load() {
-    final AdLoadCallback adLoadCallback = new DelegatingRewardedCallback(this);
+    final AdLoadCallback adLoadCallback = new DelegatingRewardedCallback(this, adHolder);
     if (request != null) {
       flutterAdLoader.loadRewardedInterstitial(request.asAdRequest(adUnitId), adLoadCallback);
     } else if (adManagerRequest != null) {
@@ -86,15 +84,7 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
   }
 
   void onAdLoaded(@NonNull RewardedInterstitialAd rewardedInterstitialAd) {
-    boolean shouldDestroy;
-    synchronized (this) {
-      shouldDestroy = disposed;
-      if (!disposed) {
-        FlutterRewardedInterstitialAd.this.rewardedInterstitialAd = rewardedInterstitialAd;
-      }
-    }
-    if (shouldDestroy) {
-      rewardedInterstitialAd.destroy();
+    if (!adHolder.setLoadedAd(rewardedInterstitialAd)) {
       return;
     }
     manager.onAdLoaded(adId, rewardedInterstitialAd.getResponseInfo());
@@ -106,6 +96,7 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   public void show() {
+    final RewardedInterstitialAd rewardedInterstitialAd = adHolder.get();
     if (rewardedInterstitialAd == null) {
       Log.e(
           TAG,
@@ -116,16 +107,15 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
       Log.e(TAG, "Tried to show rewarded interstitial ad before activity was bound to the plugin.");
       return;
     }
-    rewardedInterstitialAd.setAdEventCallback(
-        new DelegatingRewardedCallback(this, rewardedInterstitialAd));
-    synchronized (this) {
-      showing = true;
-    }
-    rewardedInterstitialAd.show(manager.getActivity(), new DelegatingRewardedCallback(this));
+    rewardedInterstitialAd.setAdEventCallback(new DelegatingRewardedCallback(this, adHolder));
+    adHolder.onShowStarted();
+    rewardedInterstitialAd.show(
+        manager.getActivity(), new DelegatingRewardedCallback(this, adHolder));
   }
 
   @Override
   public void setImmersiveMode(boolean immersiveModeEnabled) {
+    final RewardedInterstitialAd rewardedInterstitialAd = adHolder.get();
     if (rewardedInterstitialAd == null) {
       Log.e(
           TAG,
@@ -147,38 +137,11 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void dispose() {
-    RewardedInterstitialAd adToDestroy;
-    synchronized (this) {
-      disposed = true;
-      if (showing) {
-        // Destroyed once the ad is dismissed or fails to show; see onShowEnded().
-        return;
-      }
-      adToDestroy = rewardedInterstitialAd;
-      rewardedInterstitialAd = null;
-    }
-    if (adToDestroy != null) {
-      adToDestroy.destroy();
-    }
-  }
-
-  /** Called when the ad's full-screen content is dismissed or fails to show. */
-  void onShowEnded() {
-    RewardedInterstitialAd adToDestroy;
-    synchronized (this) {
-      showing = false;
-      if (!disposed) {
-        return;
-      }
-      adToDestroy = rewardedInterstitialAd;
-      rewardedInterstitialAd = null;
-    }
-    if (adToDestroy != null) {
-      adToDestroy.destroy();
-    }
+    adHolder.dispose();
   }
 
   public void setServerSideVerificationOptions(FlutterServerSideVerificationOptions options) {
+    final RewardedInterstitialAd rewardedInterstitialAd = adHolder.get();
     if (rewardedInterstitialAd != null) {
       rewardedInterstitialAd.setServerSideVerificationOptions(
           options.asServerSideVerificationOptions());
@@ -197,18 +160,12 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
           OnUserEarnedRewardListener {
 
     private final WeakReference<FlutterRewardedInterstitialAd> delegate;
-    // Set only on the event callback registered in show(), so the ad can still be
-    // destroyed if the wrapper is disposed and collected while the ad is on screen.
-    @Nullable private final RewardedInterstitialAd shownAd;
-
-    DelegatingRewardedCallback(FlutterRewardedInterstitialAd delegate) {
-      this(delegate, null);
-    }
+    private final AdHolder<RewardedInterstitialAd> adHolder;
 
     DelegatingRewardedCallback(
-        FlutterRewardedInterstitialAd delegate, @Nullable RewardedInterstitialAd shownAd) {
+        FlutterRewardedInterstitialAd delegate, AdHolder<RewardedInterstitialAd> adHolder) {
       this.delegate = new WeakReference<>(delegate);
-      this.shownAd = shownAd;
+      this.adHolder = adHolder;
     }
 
     @Override
@@ -217,7 +174,8 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
       if (ad != null) {
         ad.onAdLoaded(rewardedInterstitialAd);
       } else {
-        rewardedInterstitialAd.destroy();
+        // The wrapper was disposed and collected; the holder destroys the ad.
+        adHolder.setLoadedAd(rewardedInterstitialAd);
       }
     }
 
@@ -255,10 +213,8 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
                 adError.getCode().getValue(),
                 adError.getMessage(),
                 AdInstanceManager.NEXT_GEN_DOMAIN));
-        ad.onShowEnded();
-      } else if (shownAd != null) {
-        shownAd.destroy();
       }
+      adHolder.onShowEnded();
     }
 
     @Override
@@ -274,10 +230,8 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
       FlutterRewardedInterstitialAd ad = delegate.get();
       if (ad != null) {
         ad.manager.onAdDismissedFullScreenContent(ad.adId);
-        ad.onShowEnded();
-      } else if (shownAd != null) {
-        shownAd.destroy();
       }
+      adHolder.onShowEnded();
     }
 
     @Override

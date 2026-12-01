@@ -16,7 +16,6 @@ package io.flutter.plugins.googlemobileads;
 
 import android.util.Log;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import com.google.android.gms.ads.AdError;
 import com.google.android.libraries.ads.mobile.sdk.common.AdValue;
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError;
@@ -32,9 +31,7 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
   @NonNull protected final AdInstanceManager manager;
   @NonNull private final String adUnitId;
   @NonNull private final FlutterAdRequest request;
-  @Nullable private InterstitialAd ad;
-  private boolean disposed = false;
-  private boolean showing = false;
+  @NonNull private final AdHolder<InterstitialAd> adHolder = new AdHolder<>();
   @NonNull private final FlutterAdLoader flutterAdLoader;
 
   public FlutterInterstitialAd(
@@ -54,20 +51,12 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
   void load() {
     if (manager != null && adUnitId != null && request != null) {
       flutterAdLoader.loadInterstitial(
-          request.asAdRequest(adUnitId), new DelegatingInterstitialAdLoadCallback(this));
+          request.asAdRequest(adUnitId), new DelegatingInterstitialAdLoadCallback(this, adHolder));
     }
   }
 
   void onAdLoaded(InterstitialAd ad) {
-    boolean shouldDestroy;
-    synchronized (this) {
-      shouldDestroy = disposed;
-      if (!disposed) {
-        this.ad = ad;
-      }
-    }
-    if (shouldDestroy) {
-      ad.destroy();
+    if (!adHolder.setLoadedAd(ad)) {
       return;
     }
     manager.onAdLoaded(adId, ad.getResponseInfo());
@@ -79,39 +68,12 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void dispose() {
-    InterstitialAd adToDestroy;
-    synchronized (this) {
-      disposed = true;
-      if (showing) {
-        // Destroyed once the ad is dismissed or fails to show; see onShowEnded().
-        return;
-      }
-      adToDestroy = ad;
-      ad = null;
-    }
-    if (adToDestroy != null) {
-      adToDestroy.destroy();
-    }
-  }
-
-  /** Called when the ad's full-screen content is dismissed or fails to show. */
-  void onShowEnded() {
-    InterstitialAd adToDestroy;
-    synchronized (this) {
-      showing = false;
-      if (!disposed) {
-        return;
-      }
-      adToDestroy = ad;
-      ad = null;
-    }
-    if (adToDestroy != null) {
-      adToDestroy.destroy();
-    }
+    adHolder.dispose();
   }
 
   @Override
   public void show() {
+    final InterstitialAd ad = adHolder.get();
     if (ad == null) {
       Log.e(TAG, "Error showing interstitial - the interstitial ad wasn't loaded yet.");
       return;
@@ -120,15 +82,14 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
       Log.e(TAG, "Tried to show interstitial before activity was bound to the plugin.");
       return;
     }
-    ad.setAdEventCallback(new DelegatingInterstitialAdLoadCallback(this, ad));
-    synchronized (this) {
-      showing = true;
-    }
+    ad.setAdEventCallback(new DelegatingInterstitialAdLoadCallback(this, adHolder));
+    adHolder.onShowStarted();
     ad.show(manager.getActivity());
   }
 
   @Override
   public void setImmersiveMode(boolean immersiveModeEnabled) {
+    final InterstitialAd ad = adHolder.get();
     if (ad == null) {
       Log.e(
           TAG,
@@ -144,18 +105,12 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
       implements AdLoadCallback<InterstitialAd>, InterstitialAdEventCallback {
 
     private final WeakReference<FlutterInterstitialAd> delegate;
-    // Set only on the event callback registered in show(), so the ad can still be
-    // destroyed if the wrapper is disposed and collected while the ad is on screen.
-    @Nullable private final InterstitialAd shownAd;
-
-    DelegatingInterstitialAdLoadCallback(FlutterInterstitialAd delegate) {
-      this(delegate, null);
-    }
+    private final AdHolder<InterstitialAd> adHolder;
 
     DelegatingInterstitialAdLoadCallback(
-        FlutterInterstitialAd delegate, @Nullable InterstitialAd shownAd) {
+        FlutterInterstitialAd delegate, AdHolder<InterstitialAd> adHolder) {
       this.delegate = new WeakReference<>(delegate);
-      this.shownAd = shownAd;
+      this.adHolder = adHolder;
     }
 
     @Override
@@ -164,7 +119,8 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
       if (ad != null) {
         ad.onAdLoaded(interstitialAd);
       } else {
-        interstitialAd.destroy();
+        // The wrapper was disposed and collected; the holder destroys the ad.
+        adHolder.setLoadedAd(interstitialAd);
       }
     }
 
@@ -186,10 +142,8 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
                 adError.getCode().getValue(),
                 adError.getMessage(),
                 AdInstanceManager.NEXT_GEN_DOMAIN));
-        ad.onShowEnded();
-      } else if (shownAd != null) {
-        shownAd.destroy();
       }
+      adHolder.onShowEnded();
     }
 
     @Override
@@ -205,10 +159,8 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
       FlutterInterstitialAd ad = delegate.get();
       if (ad != null) {
         ad.manager.onAdDismissedFullScreenContent(ad.adId);
-        ad.onShowEnded();
-      } else if (shownAd != null) {
-        shownAd.destroy();
       }
+      adHolder.onShowEnded();
     }
 
     @Override

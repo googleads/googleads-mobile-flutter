@@ -36,9 +36,7 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
   @NonNull private final String adUnitId;
   @Nullable private final FlutterAdRequest request;
   @Nullable private final FlutterAdManagerAdRequest adManagerAdRequest;
-  @Nullable private AppOpenAd ad;
-  private boolean disposed = false;
-  private boolean showing = false;
+  @NonNull private final AdHolder<AppOpenAd> adHolder = new AdHolder<>();
   @NonNull private final FlutterAdLoader flutterAdLoader;
 
   FlutterAppOpenAd(
@@ -63,24 +61,16 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
   void load() {
     if (request != null) {
       flutterAdLoader.loadAppOpen(
-          request.asAdRequest(adUnitId), new DelegatingAppOpenAdLoadCallback(this));
+          request.asAdRequest(adUnitId), new DelegatingAppOpenAdLoadCallback(this, adHolder));
     } else if (adManagerAdRequest != null) {
       flutterAdLoader.loadAdManagerAppOpen(
           adManagerAdRequest.asAdManagerAdRequest(adUnitId),
-          new DelegatingAppOpenAdLoadCallback(this));
+          new DelegatingAppOpenAdLoadCallback(this, adHolder));
     }
   }
 
   void onAdLoaded(@NonNull AppOpenAd ad) {
-    boolean shouldDestroy;
-    synchronized (this) {
-      shouldDestroy = disposed;
-      if (!disposed) {
-        this.ad = ad;
-      }
-    }
-    if (shouldDestroy) {
-      ad.destroy();
+    if (!adHolder.setLoadedAd(ad)) {
       return;
     }
     manager.onAdLoaded(adId, ad.getResponseInfo());
@@ -92,6 +82,7 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void show() {
+    final AppOpenAd ad = adHolder.get();
     if (ad == null) {
       Log.w(TAG, "Tried to show app open ad before it was loaded");
       return;
@@ -100,15 +91,14 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
       Log.e(TAG, "Tried to show app open ad before activity was bound to the plugin.");
       return;
     }
-    ad.setAdEventCallback(new DelegatingAppOpenAdLoadCallback(this, ad));
-    synchronized (this) {
-      showing = true;
-    }
+    ad.setAdEventCallback(new DelegatingAppOpenAdLoadCallback(this, adHolder));
+    adHolder.onShowStarted();
     ad.show(manager.getActivity());
   }
 
   @Override
   void setImmersiveMode(boolean immersiveModeEnabled) {
+    final AppOpenAd ad = adHolder.get();
     if (ad == null) {
       Log.w(TAG, "Tried to set immersive mode on app open ad before it was loaded");
       return;
@@ -118,35 +108,7 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void dispose() {
-    AppOpenAd adToDestroy;
-    synchronized (this) {
-      disposed = true;
-      if (showing) {
-        // Destroyed once the ad is dismissed or fails to show; see onShowEnded().
-        return;
-      }
-      adToDestroy = ad;
-      ad = null;
-    }
-    if (adToDestroy != null) {
-      adToDestroy.destroy();
-    }
-  }
-
-  /** Called when the ad's full-screen content is dismissed or fails to show. */
-  void onShowEnded() {
-    AppOpenAd adToDestroy;
-    synchronized (this) {
-      showing = false;
-      if (!disposed) {
-        return;
-      }
-      adToDestroy = ad;
-      ad = null;
-    }
-    if (adToDestroy != null) {
-      adToDestroy.destroy();
-    }
+    adHolder.dispose();
   }
 
   /** An AppOpenAdLoadCallback that just forwards events to a delegate. */
@@ -154,17 +116,11 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
       implements AdLoadCallback<AppOpenAd>, AppOpenAdEventCallback {
 
     private final WeakReference<FlutterAppOpenAd> delegate;
-    // Set only on the event callback registered in show(), so the ad can still be
-    // destroyed if the wrapper is disposed and collected while the ad is on screen.
-    @Nullable private final AppOpenAd shownAd;
+    private final AdHolder<AppOpenAd> adHolder;
 
-    DelegatingAppOpenAdLoadCallback(FlutterAppOpenAd delegate) {
-      this(delegate, null);
-    }
-
-    DelegatingAppOpenAdLoadCallback(FlutterAppOpenAd delegate, @Nullable AppOpenAd shownAd) {
+    DelegatingAppOpenAdLoadCallback(FlutterAppOpenAd delegate, AdHolder<AppOpenAd> adHolder) {
       this.delegate = new WeakReference<>(delegate);
-      this.shownAd = shownAd;
+      this.adHolder = adHolder;
     }
 
     @Override
@@ -173,7 +129,8 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
       if (ad != null) {
         ad.onAdLoaded(appOpenAd);
       } else {
-        appOpenAd.destroy();
+        // The wrapper was disposed and collected; the holder destroys the ad.
+        adHolder.setLoadedAd(appOpenAd);
       }
     }
 
@@ -195,10 +152,8 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
                 adError.getCode().getValue(),
                 adError.getMessage(),
                 AdInstanceManager.NEXT_GEN_DOMAIN));
-        ad.onShowEnded();
-      } else if (shownAd != null) {
-        shownAd.destroy();
       }
+      adHolder.onShowEnded();
     }
 
     @Override
@@ -214,10 +169,8 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
       FlutterAppOpenAd ad = delegate.get();
       if (ad != null) {
         ad.manager.onAdDismissedFullScreenContent(ad.adId);
-        ad.onShowEnded();
-      } else if (shownAd != null) {
-        shownAd.destroy();
       }
+      adHolder.onShowEnded();
     }
 
     @Override

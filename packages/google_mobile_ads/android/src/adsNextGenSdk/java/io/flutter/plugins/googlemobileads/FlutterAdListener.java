@@ -138,9 +138,12 @@ class FlutterNativeAdListener implements NativeAdEventCallback {
 class FlutterNativeAdLoadedListener implements NativeAdLoaderCallback {
 
   private final WeakReference<FlutterNativeAd> nativeAdWeakReference;
+  private final AdHolder<NativeAd> nativeAdHolder;
 
-  FlutterNativeAdLoadedListener(FlutterNativeAd flutterNativeAd) {
+  FlutterNativeAdLoadedListener(
+      FlutterNativeAd flutterNativeAd, AdHolder<NativeAd> nativeAdHolder) {
     nativeAdWeakReference = new WeakReference<>(flutterNativeAd);
+    this.nativeAdHolder = nativeAdHolder;
   }
 
   @Override
@@ -154,7 +157,8 @@ class FlutterNativeAdLoadedListener implements NativeAdLoaderCallback {
                 if (flutterNativeAd != null) {
                   flutterNativeAd.onNativeAdLoaded(nativeAd);
                 } else {
-                  nativeAd.destroy();
+                  // The FlutterNativeAd was disposed and collected; the holder destroys the ad.
+                  nativeAdHolder.setLoadedAd(nativeAd);
                 }
               }
             });

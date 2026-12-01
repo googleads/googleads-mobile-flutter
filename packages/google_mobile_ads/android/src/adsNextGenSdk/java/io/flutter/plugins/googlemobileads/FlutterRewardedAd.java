@@ -37,9 +37,7 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
   @NonNull private final FlutterAdLoader flutterAdLoader;
   @Nullable private final FlutterAdRequest request;
   @Nullable private final FlutterAdManagerAdRequest adManagerRequest;
-  @Nullable RewardedAd rewardedAd;
-  private boolean disposed = false;
-  private boolean showing = false;
+  @NonNull private final AdHolder<RewardedAd> adHolder = new AdHolder<>();
 
   /** A wrapper for {@link RewardItem}. */
   static class FlutterRewardItem {
@@ -106,7 +104,7 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void load() {
-    final AdLoadCallback adLoadCallback = new DelegatingRewardedCallback(this);
+    final AdLoadCallback adLoadCallback = new DelegatingRewardedCallback(this, adHolder);
     if (request != null) {
       flutterAdLoader.loadRewarded(request.asAdRequest(adUnitId), adLoadCallback);
     } else if (adManagerRequest != null) {
@@ -118,15 +116,7 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
   }
 
   void onAdLoaded(@NonNull RewardedAd rewardedAd) {
-    boolean shouldDestroy;
-    synchronized (this) {
-      shouldDestroy = disposed;
-      if (!disposed) {
-        FlutterRewardedAd.this.rewardedAd = rewardedAd;
-      }
-    }
-    if (shouldDestroy) {
-      rewardedAd.destroy();
+    if (!adHolder.setLoadedAd(rewardedAd)) {
       return;
     }
     manager.onAdLoaded(adId, rewardedAd.getResponseInfo());
@@ -138,6 +128,7 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   public void show() {
+    final RewardedAd rewardedAd = adHolder.get();
     if (rewardedAd == null) {
       Log.e(TAG, "Error showing rewarded - the rewarded ad wasn't loaded yet.");
       return;
@@ -146,15 +137,14 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
       Log.e(TAG, "Tried to show rewarded ad before activity was bound to the plugin.");
       return;
     }
-    rewardedAd.setAdEventCallback(new DelegatingRewardedCallback(this, rewardedAd));
-    synchronized (this) {
-      showing = true;
-    }
-    rewardedAd.show(manager.getActivity(), new DelegatingRewardedCallback(this));
+    rewardedAd.setAdEventCallback(new DelegatingRewardedCallback(this, adHolder));
+    adHolder.onShowStarted();
+    rewardedAd.show(manager.getActivity(), new DelegatingRewardedCallback(this, adHolder));
   }
 
   @Override
   public void setImmersiveMode(boolean immersiveModeEnabled) {
+    final RewardedAd rewardedAd = adHolder.get();
     if (rewardedAd == null) {
       Log.e(
           TAG, "Error setting immersive mode in rewarded ad - the rewarded ad wasn't loaded yet.");
@@ -174,38 +164,11 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void dispose() {
-    RewardedAd adToDestroy;
-    synchronized (this) {
-      disposed = true;
-      if (showing) {
-        // Destroyed once the ad is dismissed or fails to show; see onShowEnded().
-        return;
-      }
-      adToDestroy = rewardedAd;
-      rewardedAd = null;
-    }
-    if (adToDestroy != null) {
-      adToDestroy.destroy();
-    }
-  }
-
-  /** Called when the ad's full-screen content is dismissed or fails to show. */
-  void onShowEnded() {
-    RewardedAd adToDestroy;
-    synchronized (this) {
-      showing = false;
-      if (!disposed) {
-        return;
-      }
-      adToDestroy = rewardedAd;
-      rewardedAd = null;
-    }
-    if (adToDestroy != null) {
-      adToDestroy.destroy();
-    }
+    adHolder.dispose();
   }
 
   public void setServerSideVerificationOptions(FlutterServerSideVerificationOptions options) {
+    final RewardedAd rewardedAd = adHolder.get();
     if (rewardedAd != null) {
       rewardedAd.setServerSideVerificationOptions(options.asServerSideVerificationOptions());
     } else {
@@ -223,17 +186,11 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
           OnUserEarnedRewardListener {
 
     private final WeakReference<FlutterRewardedAd> delegate;
-    // Set only on the event callback registered in show(), so the ad can still be
-    // destroyed if the wrapper is disposed and collected while the ad is on screen.
-    @Nullable private final RewardedAd shownAd;
+    private final AdHolder<RewardedAd> adHolder;
 
-    DelegatingRewardedCallback(FlutterRewardedAd delegate) {
-      this(delegate, null);
-    }
-
-    DelegatingRewardedCallback(FlutterRewardedAd delegate, @Nullable RewardedAd shownAd) {
+    DelegatingRewardedCallback(FlutterRewardedAd delegate, AdHolder<RewardedAd> adHolder) {
       this.delegate = new WeakReference<>(delegate);
-      this.shownAd = shownAd;
+      this.adHolder = adHolder;
     }
 
     @Override
@@ -242,7 +199,8 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
       if (ad != null) {
         ad.onAdLoaded(rewardedAd);
       } else {
-        rewardedAd.destroy();
+        // The wrapper was disposed and collected; the holder destroys the ad.
+        adHolder.setLoadedAd(rewardedAd);
       }
     }
 
@@ -280,10 +238,8 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
                 adError.getCode().getValue(),
                 adError.getMessage(),
                 AdInstanceManager.NEXT_GEN_DOMAIN));
-        ad.onShowEnded();
-      } else if (shownAd != null) {
-        shownAd.destroy();
       }
+      adHolder.onShowEnded();
     }
 
     @Override
@@ -299,10 +255,8 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
       FlutterRewardedAd ad = delegate.get();
       if (ad != null) {
         ad.manager.onAdDismissedFullScreenContent(ad.adId);
-        ad.onShowEnded();
-      } else if (shownAd != null) {
-        shownAd.destroy();
       }
+      adHolder.onShowEnded();
     }
 
     @Override

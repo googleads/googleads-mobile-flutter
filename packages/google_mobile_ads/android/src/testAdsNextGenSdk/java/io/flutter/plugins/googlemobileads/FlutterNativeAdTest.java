@@ -189,7 +189,10 @@ public class FlutterNativeAdTest {
   @Test
   public void loadedListener_whenDelegateNull_destroysNativeAd() {
     NativeAd mockNativeAd = mock(NativeAd.class);
-    FlutterNativeAdLoadedListener listener = new FlutterNativeAdLoadedListener(null);
+    AdHolder<NativeAd> disposedHolder = new AdHolder<>();
+    disposedHolder.dispose();
+    FlutterNativeAdLoadedListener listener =
+        new FlutterNativeAdLoadedListener(null, disposedHolder);
 
     listener.onNativeAdLoaded(mockNativeAd);
     Shadows.shadowOf(Looper.getMainLooper()).idle();

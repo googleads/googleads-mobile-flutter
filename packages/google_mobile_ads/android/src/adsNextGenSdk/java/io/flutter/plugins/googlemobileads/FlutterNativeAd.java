@@ -44,9 +44,8 @@ class FlutterNativeAd extends FlutterAd {
   @Nullable private final FlutterNativeAdOptions nativeAdOptions;
   @Nullable private final FlutterNativeTemplateStyle nativeTemplateStyle;
   @Nullable private TemplateView templateView;
-  /** The loaded ad. This class owns it and is the only place that destroys it. */
-  @Nullable private NativeAd loadedNativeAd;
-  private boolean disposed = false;
+  /** Sole owner of the loaded {@link NativeAd}; destroys it exactly once on dispose. */
+  @NonNull private final AdHolder<NativeAd> nativeAdHolder = new AdHolder<>();
   @NonNull private final Context context;
 
   static class Builder {
@@ -218,7 +217,8 @@ class FlutterNativeAd extends FlutterAd {
 
   @Override
   void load() {
-    final NativeAdLoaderCallback loadedListener = new FlutterNativeAdLoadedListener(this);
+    final NativeAdLoaderCallback loadedListener =
+        new FlutterNativeAdLoadedListener(this, nativeAdHolder);
     // Note we delegate loading the ad to FlutterAdLoader mainly for testing purposes.
     // As of 20.0.0 of GMA, mockito is unable to mock AdLoader.
     final NativeAdOptions options =
@@ -247,8 +247,7 @@ class FlutterNativeAd extends FlutterAd {
   }
 
   void onNativeAdLoaded(@NonNull NativeAd nativeAd) {
-    if (disposed) {
-      nativeAd.destroy();
+    if (!nativeAdHolder.setLoadedAd(nativeAd)) {
       return;
     }
     if (nativeTemplateStyle != null) {
@@ -257,7 +256,6 @@ class FlutterNativeAd extends FlutterAd {
     } else {
       nativeAdView = adFactory.createNativeAd(nativeAd, customOptions);
     }
-    loadedNativeAd = nativeAd;
     nativeAd.setAdEventCallback(new FlutterNativeAdListener(adId, manager));
     manager.onAdLoaded(adId, nativeAd.getResponseInfo());
   }
@@ -268,17 +266,13 @@ class FlutterNativeAd extends FlutterAd {
 
   @Override
   void dispose() {
-    disposed = true;
     if (nativeAdView != null) {
-      // Unregisters the ad from the view; it does not destroy the ad.
+      // Unregisters the ad from the view; does not destroy the ad.
       nativeAdView.destroy();
       nativeAdView = null;
     }
-    // The template view only displays the ad; it is destroyed below.
+    // The template view only displays the ad; the holder below owns and destroys it.
     templateView = null;
-    if (loadedNativeAd != null) {
-      loadedNativeAd.destroy();
-      loadedNativeAd = null;
-    }
+    nativeAdHolder.dispose();
   }
 }
