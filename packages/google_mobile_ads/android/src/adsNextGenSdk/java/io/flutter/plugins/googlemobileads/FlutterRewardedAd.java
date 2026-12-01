@@ -38,6 +38,8 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
   @Nullable private final FlutterAdRequest request;
   @Nullable private final FlutterAdManagerAdRequest adManagerRequest;
   @Nullable RewardedAd rewardedAd;
+  private boolean disposed = false;
+  private boolean showing = false;
 
   /** A wrapper for {@link RewardItem}. */
   static class FlutterRewardItem {
@@ -116,7 +118,17 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
   }
 
   void onAdLoaded(@NonNull RewardedAd rewardedAd) {
-    FlutterRewardedAd.this.rewardedAd = rewardedAd;
+    boolean shouldDestroy;
+    synchronized (this) {
+      shouldDestroy = disposed;
+      if (!disposed) {
+        FlutterRewardedAd.this.rewardedAd = rewardedAd;
+      }
+    }
+    if (shouldDestroy) {
+      rewardedAd.destroy();
+      return;
+    }
     manager.onAdLoaded(adId, rewardedAd.getResponseInfo());
   }
 
@@ -134,7 +146,10 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
       Log.e(TAG, "Tried to show rewarded ad before activity was bound to the plugin.");
       return;
     }
-    rewardedAd.setAdEventCallback(new DelegatingRewardedCallback(this));
+    rewardedAd.setAdEventCallback(new DelegatingRewardedCallback(this, rewardedAd));
+    synchronized (this) {
+      showing = true;
+    }
     rewardedAd.show(manager.getActivity(), new DelegatingRewardedCallback(this));
   }
 
@@ -159,7 +174,35 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void dispose() {
-    rewardedAd = null;
+    RewardedAd adToDestroy;
+    synchronized (this) {
+      disposed = true;
+      if (showing) {
+        // Destroyed once the ad is dismissed or fails to show; see onShowEnded().
+        return;
+      }
+      adToDestroy = rewardedAd;
+      rewardedAd = null;
+    }
+    if (adToDestroy != null) {
+      adToDestroy.destroy();
+    }
+  }
+
+  /** Called when the ad's full-screen content is dismissed or fails to show. */
+  void onShowEnded() {
+    RewardedAd adToDestroy;
+    synchronized (this) {
+      showing = false;
+      if (!disposed) {
+        return;
+      }
+      adToDestroy = rewardedAd;
+      rewardedAd = null;
+    }
+    if (adToDestroy != null) {
+      adToDestroy.destroy();
+    }
   }
 
   public void setServerSideVerificationOptions(FlutterServerSideVerificationOptions options) {
@@ -180,9 +223,17 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
           OnUserEarnedRewardListener {
 
     private final WeakReference<FlutterRewardedAd> delegate;
+    // Set only on the event callback registered in show(), so the ad can still be
+    // destroyed if the wrapper is disposed and collected while the ad is on screen.
+    @Nullable private final RewardedAd shownAd;
 
     DelegatingRewardedCallback(FlutterRewardedAd delegate) {
+      this(delegate, null);
+    }
+
+    DelegatingRewardedCallback(FlutterRewardedAd delegate, @Nullable RewardedAd shownAd) {
       this.delegate = new WeakReference<>(delegate);
+      this.shownAd = shownAd;
     }
 
     @Override
@@ -190,6 +241,8 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
       FlutterRewardedAd ad = delegate.get();
       if (ad != null) {
         ad.onAdLoaded(rewardedAd);
+      } else {
+        rewardedAd.destroy();
       }
     }
 
@@ -227,6 +280,9 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
                 adError.getCode().getValue(),
                 adError.getMessage(),
                 AdInstanceManager.NEXT_GEN_DOMAIN));
+        ad.onShowEnded();
+      } else if (shownAd != null) {
+        shownAd.destroy();
       }
     }
 
@@ -243,6 +299,9 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
       FlutterRewardedAd ad = delegate.get();
       if (ad != null) {
         ad.manager.onAdDismissedFullScreenContent(ad.adId);
+        ad.onShowEnded();
+      } else if (shownAd != null) {
+        shownAd.destroy();
       }
     }
 

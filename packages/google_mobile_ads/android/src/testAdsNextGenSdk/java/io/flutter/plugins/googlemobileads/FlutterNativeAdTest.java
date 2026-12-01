@@ -17,13 +17,22 @@ package io.flutter.plugins.googlemobileads;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.content.Context;
+import android.os.Looper;
 import androidx.test.core.app.ApplicationProvider;
+import com.google.android.ads.nativetemplates.TemplateView;
+import com.google.android.libraries.ads.mobile.sdk.common.ResponseInfo;
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd;
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader;
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback;
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest;
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView;
 import io.flutter.plugin.common.MethodChannel;
+import io.flutter.plugins.googlemobileads.nativetemplates.FlutterNativeTemplateStyle;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -32,6 +41,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 
 @RunWith(RobolectricTestRunner.class)
 public class FlutterNativeAdTest {
@@ -97,5 +107,93 @@ public class FlutterNativeAdTest {
     mockedNativeAdLoader.verify(
         () -> NativeAdLoader.load(captor.capture(), any(NativeAdLoaderCallback.class)));
     assertEquals(Constants.REQUEST_AGENT_PREFIX_VERSIONED, captor.getValue().getRequestAgent());
+  }
+
+  @Test
+  public void dispose_afterLoaded_destroysViewAndNativeAd() {
+    NativeAdFactory mockFactory = mock(NativeAdFactory.class);
+    NativeAdView mockView = mock(NativeAdView.class);
+    NativeAd mockNativeAd = mock(NativeAd.class);
+    when(mockNativeAd.getResponseInfo()).thenReturn(mock(ResponseInfo.class));
+    when(mockFactory.createNativeAd(mockNativeAd, null)).thenReturn(mockView);
+
+    FlutterNativeAd nativeAd =
+        new FlutterNativeAd.Builder(context)
+            .setId(3)
+            .setManager(manager)
+            .setAdUnitId("test-ad-unit")
+            .setAdFactory(mockFactory)
+            .setRequest(new FlutterAdRequest.Builder().build())
+            .setFlutterAdLoader(new FlutterAdLoader(context))
+            .build();
+
+    nativeAd.onNativeAdLoaded(mockNativeAd);
+    nativeAd.dispose();
+    nativeAd.dispose();
+
+    verify(mockView).destroy();
+    verify(mockNativeAd).destroy();
+  }
+
+  @Test
+  public void dispose_withTemplateView_destroysNativeAdExactlyOnce() {
+    FlutterNativeTemplateStyle mockStyle = mock(FlutterNativeTemplateStyle.class);
+    TemplateView mockTemplateView = mock(TemplateView.class);
+    NativeAd mockNativeAd = mock(NativeAd.class);
+    when(mockNativeAd.getResponseInfo()).thenReturn(mock(ResponseInfo.class));
+    when(mockStyle.asTemplateView(context)).thenReturn(mockTemplateView);
+
+    FlutterNativeAd nativeAd =
+        new FlutterNativeAd.Builder(context)
+            .setId(5)
+            .setManager(manager)
+            .setAdUnitId("test-ad-unit")
+            .setNativeTemplateStyle(mockStyle)
+            .setRequest(new FlutterAdRequest.Builder().build())
+            .setFlutterAdLoader(new FlutterAdLoader(context))
+            .build();
+
+    nativeAd.onNativeAdLoaded(mockNativeAd);
+    nativeAd.dispose();
+
+    nativeAd.dispose();
+
+    verify(mockTemplateView, never()).destroyNativeAd();
+    verify(mockNativeAd).destroy();
+  }
+
+  @Test
+  public void onNativeAdLoaded_afterDispose_destroysNativeAdWithoutCreatingView() {
+    AdInstanceManager mockManager = mock(AdInstanceManager.class);
+    NativeAdFactory mockFactory = mock(NativeAdFactory.class);
+    NativeAd mockNativeAd = mock(NativeAd.class);
+
+    FlutterNativeAd nativeAd =
+        new FlutterNativeAd.Builder(context)
+            .setId(4)
+            .setManager(mockManager)
+            .setAdUnitId("test-ad-unit")
+            .setAdFactory(mockFactory)
+            .setRequest(new FlutterAdRequest.Builder().build())
+            .setFlutterAdLoader(new FlutterAdLoader(context))
+            .build();
+
+    nativeAd.dispose();
+    nativeAd.onNativeAdLoaded(mockNativeAd);
+
+    verify(mockNativeAd).destroy();
+    verify(mockFactory, never()).createNativeAd(any(), any());
+    verify(mockManager, never()).onAdLoaded(any(Integer.class), any());
+  }
+
+  @Test
+  public void loadedListener_whenDelegateNull_destroysNativeAd() {
+    NativeAd mockNativeAd = mock(NativeAd.class);
+    FlutterNativeAdLoadedListener listener = new FlutterNativeAdLoadedListener(null);
+
+    listener.onNativeAdLoaded(mockNativeAd);
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+    verify(mockNativeAd).destroy();
   }
 }

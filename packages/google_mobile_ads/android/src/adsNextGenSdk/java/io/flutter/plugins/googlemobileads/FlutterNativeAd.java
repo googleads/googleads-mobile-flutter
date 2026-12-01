@@ -44,6 +44,9 @@ class FlutterNativeAd extends FlutterAd {
   @Nullable private final FlutterNativeAdOptions nativeAdOptions;
   @Nullable private final FlutterNativeTemplateStyle nativeTemplateStyle;
   @Nullable private TemplateView templateView;
+  /** The loaded ad. This class owns it and is the only place that destroys it. */
+  @Nullable private NativeAd loadedNativeAd;
+  private boolean disposed = false;
   @NonNull private final Context context;
 
   static class Builder {
@@ -244,12 +247,17 @@ class FlutterNativeAd extends FlutterAd {
   }
 
   void onNativeAdLoaded(@NonNull NativeAd nativeAd) {
+    if (disposed) {
+      nativeAd.destroy();
+      return;
+    }
     if (nativeTemplateStyle != null) {
       templateView = nativeTemplateStyle.asTemplateView(context);
       templateView.setNativeAd(nativeAd);
     } else {
       nativeAdView = adFactory.createNativeAd(nativeAd, customOptions);
     }
+    loadedNativeAd = nativeAd;
     nativeAd.setAdEventCallback(new FlutterNativeAdListener(adId, manager));
     manager.onAdLoaded(adId, nativeAd.getResponseInfo());
   }
@@ -260,13 +268,17 @@ class FlutterNativeAd extends FlutterAd {
 
   @Override
   void dispose() {
+    disposed = true;
     if (nativeAdView != null) {
+      // Unregisters the ad from the view; it does not destroy the ad.
       nativeAdView.destroy();
       nativeAdView = null;
     }
-    if (templateView != null) {
-      templateView.destroyNativeAd();
-      templateView = null;
+    // The template view only displays the ad; it is destroyed below.
+    templateView = null;
+    if (loadedNativeAd != null) {
+      loadedNativeAd.destroy();
+      loadedNativeAd = null;
     }
   }
 }
