@@ -15,8 +15,8 @@
 package io.flutter.plugins.googlemobileads;
 
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAd;
@@ -52,13 +52,14 @@ public class FlutterFullScreenAdDisposeTest {
 
     ad.onAdLoaded(loaded);
     ad.dispose();
+    ad.dispose();
     verify(loaded).destroy();
 
     InterstitialAd lateLoaded = mock(InterstitialAd.class);
     ad.onAdLoaded(lateLoaded);
     verify(lateLoaded).destroy();
     verify(mockManager).onAdLoaded(1, loaded.getResponseInfo());
-    verify(mockManager, never()).onAdLoaded(1, lateLoaded.getResponseInfo());
+    verifyNoMoreInteractions(mockManager);
   }
 
   @Test
@@ -75,7 +76,8 @@ public class FlutterFullScreenAdDisposeTest {
     AppOpenAd lateLoaded = mock(AppOpenAd.class);
     ad.onAdLoaded(lateLoaded);
     verify(lateLoaded).destroy();
-    verify(mockManager, never()).onAdLoaded(2, lateLoaded.getResponseInfo());
+    verify(mockManager).onAdLoaded(2, loaded.getResponseInfo());
+    verifyNoMoreInteractions(mockManager);
   }
 
   @Test
@@ -92,7 +94,8 @@ public class FlutterFullScreenAdDisposeTest {
     RewardedAd lateLoaded = mock(RewardedAd.class);
     ad.onAdLoaded(lateLoaded);
     verify(lateLoaded).destroy();
-    verify(mockManager, never()).onAdLoaded(3, lateLoaded.getResponseInfo());
+    verify(mockManager).onAdLoaded(3, loaded.getResponseInfo());
+    verifyNoMoreInteractions(mockManager);
   }
 
   @Test
@@ -109,6 +112,7 @@ public class FlutterFullScreenAdDisposeTest {
     RewardedInterstitialAd lateLoaded = mock(RewardedInterstitialAd.class);
     ad.onAdLoaded(lateLoaded);
     verify(lateLoaded).destroy();
-    verify(mockManager, never()).onAdLoaded(4, lateLoaded.getResponseInfo());
+    verify(mockManager).onAdLoaded(4, loaded.getResponseInfo());
+    verifyNoMoreInteractions(mockManager);
   }
 }

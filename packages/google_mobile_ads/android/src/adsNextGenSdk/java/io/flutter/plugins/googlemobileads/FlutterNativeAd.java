@@ -275,10 +275,9 @@ class FlutterNativeAd extends FlutterAd {
     if (templateView != null) {
       templateView.destroyNativeAd();
       templateView = null;
-    }
-    if (loadedNativeAd != null) {
+    } else if (loadedNativeAd != null) {
       loadedNativeAd.destroy();
-      loadedNativeAd = null;
     }
+    loadedNativeAd = null;
   }
 }

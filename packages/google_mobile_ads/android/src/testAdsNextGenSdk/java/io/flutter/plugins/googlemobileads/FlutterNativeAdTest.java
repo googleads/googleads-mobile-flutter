@@ -24,6 +24,7 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import android.os.Looper;
 import androidx.test.core.app.ApplicationProvider;
+import com.google.android.ads.nativetemplates.TemplateView;
 import com.google.android.libraries.ads.mobile.sdk.common.ResponseInfo;
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd;
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader;
@@ -31,6 +32,7 @@ import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallba
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest;
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView;
 import io.flutter.plugin.common.MethodChannel;
+import io.flutter.plugins.googlemobileads.nativetemplates.FlutterNativeTemplateStyle;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -127,9 +129,35 @@ public class FlutterNativeAdTest {
 
     nativeAd.onNativeAdLoaded(mockNativeAd);
     nativeAd.dispose();
+    nativeAd.dispose();
 
     verify(mockView).destroy();
     verify(mockNativeAd).destroy();
+  }
+
+  @Test
+  public void dispose_withTemplateView_destroysTemplateWithoutDoubleDestroyingNativeAd() {
+    FlutterNativeTemplateStyle mockStyle = mock(FlutterNativeTemplateStyle.class);
+    TemplateView mockTemplateView = mock(TemplateView.class);
+    NativeAd mockNativeAd = mock(NativeAd.class);
+    when(mockNativeAd.getResponseInfo()).thenReturn(mock(ResponseInfo.class));
+    when(mockStyle.asTemplateView(context)).thenReturn(mockTemplateView);
+
+    FlutterNativeAd nativeAd =
+        new FlutterNativeAd.Builder(context)
+            .setId(5)
+            .setManager(manager)
+            .setAdUnitId("test-ad-unit")
+            .setNativeTemplateStyle(mockStyle)
+            .setRequest(new FlutterAdRequest.Builder().build())
+            .setFlutterAdLoader(new FlutterAdLoader(context))
+            .build();
+
+    nativeAd.onNativeAdLoaded(mockNativeAd);
+    nativeAd.dispose();
+
+    verify(mockTemplateView).destroyNativeAd();
+    verify(mockNativeAd, never()).destroy();
   }
 
   @Test
