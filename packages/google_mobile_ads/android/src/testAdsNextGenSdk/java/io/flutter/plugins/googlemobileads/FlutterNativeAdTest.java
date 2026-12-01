@@ -136,7 +136,7 @@ public class FlutterNativeAdTest {
   }
 
   @Test
-  public void dispose_withTemplateView_destroysTemplateWithoutDoubleDestroyingNativeAd() {
+  public void dispose_withTemplateView_destroysNativeAdExactlyOnce() {
     FlutterNativeTemplateStyle mockStyle = mock(FlutterNativeTemplateStyle.class);
     TemplateView mockTemplateView = mock(TemplateView.class);
     NativeAd mockNativeAd = mock(NativeAd.class);
@@ -156,8 +156,10 @@ public class FlutterNativeAdTest {
     nativeAd.onNativeAdLoaded(mockNativeAd);
     nativeAd.dispose();
 
-    verify(mockTemplateView).destroyNativeAd();
-    verify(mockNativeAd, never()).destroy();
+    nativeAd.dispose();
+
+    verify(mockTemplateView, never()).destroyNativeAd();
+    verify(mockNativeAd).destroy();
   }
 
   @Test

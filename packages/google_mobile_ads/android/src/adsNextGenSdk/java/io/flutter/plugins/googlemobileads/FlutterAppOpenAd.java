@@ -37,7 +37,6 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
   @Nullable private final FlutterAdRequest request;
   @Nullable private final FlutterAdManagerAdRequest adManagerAdRequest;
   @Nullable private AppOpenAd ad;
-  private boolean disposed = false;
   @NonNull private final FlutterAdLoader flutterAdLoader;
 
   FlutterAppOpenAd(
@@ -71,17 +70,7 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
   }
 
   void onAdLoaded(@NonNull AppOpenAd ad) {
-    boolean shouldDestroy;
-    synchronized (this) {
-      shouldDestroy = disposed;
-      if (!disposed) {
-        this.ad = ad;
-      }
-    }
-    if (shouldDestroy) {
-      ad.destroy();
-      return;
-    }
+    this.ad = ad;
     manager.onAdLoaded(adId, ad.getResponseInfo());
   }
 
@@ -114,15 +103,7 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void dispose() {
-    AppOpenAd adToDestroy;
-    synchronized (this) {
-      disposed = true;
-      adToDestroy = ad;
-      ad = null;
-    }
-    if (adToDestroy != null) {
-      adToDestroy.destroy();
-    }
+    ad = null;
   }
 
   /** An AppOpenAdLoadCallback that just forwards events to a delegate. */
@@ -140,8 +121,6 @@ class FlutterAppOpenAd extends FlutterAd.FlutterOverlayAd {
       FlutterAppOpenAd ad = delegate.get();
       if (ad != null) {
         ad.onAdLoaded(appOpenAd);
-      } else {
-        appOpenAd.destroy();
       }
     }
 
