@@ -39,6 +39,7 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
   @Nullable private final FlutterAdRequest request;
   @Nullable private final FlutterAdManagerAdRequest adManagerRequest;
   @Nullable RewardedInterstitialAd rewardedInterstitialAd;
+  private boolean disposed = false;
 
   /** Constructor for AdMob Ad Request. */
   public FlutterRewardedInterstitialAd(
@@ -84,7 +85,17 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
   }
 
   void onAdLoaded(@NonNull RewardedInterstitialAd rewardedInterstitialAd) {
-    FlutterRewardedInterstitialAd.this.rewardedInterstitialAd = rewardedInterstitialAd;
+    boolean shouldDestroy;
+    synchronized (this) {
+      shouldDestroy = disposed;
+      if (!disposed) {
+        FlutterRewardedInterstitialAd.this.rewardedInterstitialAd = rewardedInterstitialAd;
+      }
+    }
+    if (shouldDestroy) {
+      rewardedInterstitialAd.destroy();
+      return;
+    }
     manager.onAdLoaded(adId, rewardedInterstitialAd.getResponseInfo());
   }
 
@@ -131,7 +142,15 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void dispose() {
-    rewardedInterstitialAd = null;
+    RewardedInterstitialAd adToDestroy;
+    synchronized (this) {
+      disposed = true;
+      adToDestroy = rewardedInterstitialAd;
+      rewardedInterstitialAd = null;
+    }
+    if (adToDestroy != null) {
+      adToDestroy.destroy();
+    }
   }
 
   public void setServerSideVerificationOptions(FlutterServerSideVerificationOptions options) {
@@ -163,6 +182,8 @@ class FlutterRewardedInterstitialAd extends FlutterAd.FlutterOverlayAd {
       FlutterRewardedInterstitialAd ad = delegate.get();
       if (ad != null) {
         ad.onAdLoaded(rewardedInterstitialAd);
+      } else {
+        rewardedInterstitialAd.destroy();
       }
     }
 

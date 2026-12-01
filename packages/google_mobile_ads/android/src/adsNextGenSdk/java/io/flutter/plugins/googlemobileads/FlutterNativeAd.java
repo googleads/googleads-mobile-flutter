@@ -44,6 +44,8 @@ class FlutterNativeAd extends FlutterAd {
   @Nullable private final FlutterNativeAdOptions nativeAdOptions;
   @Nullable private final FlutterNativeTemplateStyle nativeTemplateStyle;
   @Nullable private TemplateView templateView;
+  @Nullable private NativeAd loadedNativeAd;
+  private boolean disposed = false;
   @NonNull private final Context context;
 
   static class Builder {
@@ -244,12 +246,17 @@ class FlutterNativeAd extends FlutterAd {
   }
 
   void onNativeAdLoaded(@NonNull NativeAd nativeAd) {
+    if (disposed) {
+      nativeAd.destroy();
+      return;
+    }
     if (nativeTemplateStyle != null) {
       templateView = nativeTemplateStyle.asTemplateView(context);
       templateView.setNativeAd(nativeAd);
     } else {
       nativeAdView = adFactory.createNativeAd(nativeAd, customOptions);
     }
+    loadedNativeAd = nativeAd;
     nativeAd.setAdEventCallback(new FlutterNativeAdListener(adId, manager));
     manager.onAdLoaded(adId, nativeAd.getResponseInfo());
   }
@@ -260,6 +267,7 @@ class FlutterNativeAd extends FlutterAd {
 
   @Override
   void dispose() {
+    disposed = true;
     if (nativeAdView != null) {
       nativeAdView.destroy();
       nativeAdView = null;
@@ -267,6 +275,10 @@ class FlutterNativeAd extends FlutterAd {
     if (templateView != null) {
       templateView.destroyNativeAd();
       templateView = null;
+    }
+    if (loadedNativeAd != null) {
+      loadedNativeAd.destroy();
+      loadedNativeAd = null;
     }
   }
 }

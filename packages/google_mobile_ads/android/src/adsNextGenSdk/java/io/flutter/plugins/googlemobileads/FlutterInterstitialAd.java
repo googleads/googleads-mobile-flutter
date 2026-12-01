@@ -33,6 +33,7 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
   @NonNull private final String adUnitId;
   @NonNull private final FlutterAdRequest request;
   @Nullable private InterstitialAd ad;
+  private boolean disposed = false;
   @NonNull private final FlutterAdLoader flutterAdLoader;
 
   public FlutterInterstitialAd(
@@ -57,7 +58,17 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
   }
 
   void onAdLoaded(InterstitialAd ad) {
-    this.ad = ad;
+    boolean shouldDestroy;
+    synchronized (this) {
+      shouldDestroy = disposed;
+      if (!disposed) {
+        this.ad = ad;
+      }
+    }
+    if (shouldDestroy) {
+      ad.destroy();
+      return;
+    }
     manager.onAdLoaded(adId, ad.getResponseInfo());
   }
 
@@ -67,7 +78,15 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void dispose() {
-    ad = null;
+    InterstitialAd adToDestroy;
+    synchronized (this) {
+      disposed = true;
+      adToDestroy = ad;
+      ad = null;
+    }
+    if (adToDestroy != null) {
+      adToDestroy.destroy();
+    }
   }
 
   @Override
@@ -111,6 +130,8 @@ class FlutterInterstitialAd extends FlutterAd.FlutterOverlayAd {
       FlutterInterstitialAd ad = delegate.get();
       if (ad != null) {
         ad.onAdLoaded(interstitialAd);
+      } else {
+        interstitialAd.destroy();
       }
     }
 

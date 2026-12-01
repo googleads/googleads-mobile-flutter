@@ -153,6 +153,8 @@ class FlutterNativeAdLoadedListener implements NativeAdLoaderCallback {
                 FlutterNativeAd flutterNativeAd = nativeAdWeakReference.get();
                 if (flutterNativeAd != null) {
                   flutterNativeAd.onNativeAdLoaded(nativeAd);
+                } else {
+                  nativeAd.destroy();
                 }
               }
             });

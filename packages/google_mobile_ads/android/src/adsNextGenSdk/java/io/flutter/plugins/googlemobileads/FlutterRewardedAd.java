@@ -38,6 +38,7 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
   @Nullable private final FlutterAdRequest request;
   @Nullable private final FlutterAdManagerAdRequest adManagerRequest;
   @Nullable RewardedAd rewardedAd;
+  private boolean disposed = false;
 
   /** A wrapper for {@link RewardItem}. */
   static class FlutterRewardItem {
@@ -116,7 +117,17 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
   }
 
   void onAdLoaded(@NonNull RewardedAd rewardedAd) {
-    FlutterRewardedAd.this.rewardedAd = rewardedAd;
+    boolean shouldDestroy;
+    synchronized (this) {
+      shouldDestroy = disposed;
+      if (!disposed) {
+        FlutterRewardedAd.this.rewardedAd = rewardedAd;
+      }
+    }
+    if (shouldDestroy) {
+      rewardedAd.destroy();
+      return;
+    }
     manager.onAdLoaded(adId, rewardedAd.getResponseInfo());
   }
 
@@ -159,7 +170,15 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
 
   @Override
   void dispose() {
-    rewardedAd = null;
+    RewardedAd adToDestroy;
+    synchronized (this) {
+      disposed = true;
+      adToDestroy = rewardedAd;
+      rewardedAd = null;
+    }
+    if (adToDestroy != null) {
+      adToDestroy.destroy();
+    }
   }
 
   public void setServerSideVerificationOptions(FlutterServerSideVerificationOptions options) {
@@ -190,6 +209,8 @@ class FlutterRewardedAd extends FlutterAd.FlutterOverlayAd {
       FlutterRewardedAd ad = delegate.get();
       if (ad != null) {
         ad.onAdLoaded(rewardedAd);
+      } else {
+        rewardedAd.destroy();
       }
     }
 
