@@ -79,7 +79,7 @@ android {
     }
     dependencies {
         if (useNextGenSdk) {
-            api 'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.5.0'
+            api 'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0'
         } else {
             api 'com.google.android.gms:play-services-ads:25.5.0'
         }
