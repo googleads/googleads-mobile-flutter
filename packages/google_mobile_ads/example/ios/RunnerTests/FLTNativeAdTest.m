@@ -72,6 +72,7 @@
   FLTNativeAd *mockNativeAd = OCMPartialMock(ad);
   GADAdLoader *mockLoader = OCMPartialMock([ad adLoader]);
   OCMStub([mockNativeAd adLoader]).andReturn(mockLoader);
+  OCMStub([mockLoader loadRequest:[OCMArg any]]);
   [mockNativeAd load];
 
   OCMVerify([mockLoader loadRequest:[OCMArg checkWithBlock:^BOOL(id obj) {
@@ -183,6 +184,7 @@
   FLTNativeAd *mockNativeAd = OCMPartialMock(ad);
   GADAdLoader *mockLoader = OCMPartialMock([ad adLoader]);
   OCMStub([mockNativeAd adLoader]).andReturn(mockLoader);
+  OCMStub([mockLoader loadRequest:[OCMArg any]]);
   [mockNativeAd load];
 
   GADResponseInfo *mockResponseInfo = OCMClassMock([GADResponseInfo class]);
