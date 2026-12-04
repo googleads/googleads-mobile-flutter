@@ -1,3 +1,23 @@
+## 9.3.0
+* Exclude GMA Next-Gen SDK when using the legacy Play Services SDK on Android. [PR 1567](https://github.com/googleads/googleads-mobile-flutter/pull/1567)
+* Expose mediation adapter error on `AdError` for Next-Gen show failures on Android. [PR 1552](https://github.com/googleads/googleads-mobile-flutter/pull/1552)
+* Added exclusion rules for Play Services classes on Android. [PR 1542](https://github.com/googleads/googleads-mobile-flutter/pull/1542)
+* Set plugin and `requestAgent` on init, native, and preloader for Next-Gen SDK on Android. [PR 1556](https://github.com/googleads/googleads-mobile-flutter/pull/1556)
+* Fixes `flutter analyze` failures on Flutter. [PR 1544](https://github.com/googleads/googleads-mobile-flutter/pull/1544)
+* Report banner load failures to Dart on Android Next-Gen SDK. [PR 1538](https://github.com/googleads/googleads-mobile-flutter/pull/1538)
+* Pass adaptive `AdSize` through to `BannerAdRequest` on Android Next-Gen SDK. [PR 1536](https://github.com/googleads/googleads-mobile-flutter/pull/1536)
+* Resolve iOS build warnings for `GADPreloadDelegate` conformance and `BOOL` types. [PR 1534](https://github.com/googleads/googleads-mobile-flutter/pull/1534)
+* Forward `onAppEvent` for `AdManagerBannerAd` in Next-Gen SDK on Android. [PR 1531](https://github.com/googleads/googleads-mobile-flutter/pull/1531)
+* Simplify redundant `adUnitId` null checks in Android Next-Gen `FlutterAdPreloader`. [PR 1519](https://github.com/googleads/googleads-mobile-flutter/pull/1519)
+* Populate `responseInfo` on ads returned by `AdPreloader.pollAd`. [PR 1518](https://github.com/googleads/googleads-mobile-flutter/pull/1518)
+* Updates GMA Android SDK dependencies ([PR 1561](https://github.com/googleads/googleads-mobile-flutter/pull/1561)):
+  * [Google Mobile Ads](https://developers.google.com/admob/android/quick-start) SDK version `25.5.0`.
+  * [Google Mobile Ads Next-Gen](https://developers.google.com/admob/android/next-gen/rel-notes) SDK version `1.7.0`.
+* Updates GMA [iOS](https://developers.google.com/admob/ios/rel-notes) dependency to `13.13.0` ([PR 1561](https://github.com/googleads/googleads-mobile-flutter/pull/1561)).
+* Uses latest UMP SDK:
+  * [Android](https://developers.google.com/admob/android/privacy/release-notes) UMP SDK version 4.0.0.
+  * [iOS](https://developers.google.com/admob/ios/privacy/download#release_notes) UMP SDK version 3.1.0.
+
 ## 9.2.0
 * Fixes Large Anchored Banner Size. [PR 1495](https://github.com/googleads/googleads-mobile-flutter/pull/1495)
 * iOS `AppStateNotifier` Fix and tests. [PR 1492](https://github.com/googleads/googleads-mobile-flutter/pull/1492)
