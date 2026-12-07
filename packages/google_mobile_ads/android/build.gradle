@@ -76,6 +76,12 @@ android {
         sourceSets.named("test") {
             java.srcDirs = ["src/testAdsNextGenSdk/java"]
         }
+    } else {
+        rootProject.allprojects {
+            configurations.configureEach {
+                exclude group: "com.google.android.libraries.ads.mobile.sdk", module: "ads-mobile-sdk"
+            }
+        }
     }
     dependencies {
         if (useNextGenSdk) {
