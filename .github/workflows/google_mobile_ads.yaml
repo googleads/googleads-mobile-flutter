@@ -45,7 +45,7 @@ jobs:
           distribution: 'temurin' 
           java-version: '21'
       - name: "Install Flutter"
-        run: ./.github/workflows/scripts/install-flutter.sh stable
+        run: ./.github/workflows/scripts/install-flutter.sh 3.38.1
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Build Example"
@@ -69,7 +69,7 @@ jobs:
       - name: Select Xcode version
         run: sudo xcode-select -s '/Applications/Xcode_26.2.app/Contents/Developer'
       - name: "Install Flutter"
-        run: ./.github/workflows/scripts/install-flutter.sh stable
+        run: ./.github/workflows/scripts/install-flutter.sh 3.38.1
       - name: "Install Tools"
         run: |
           ./.github/workflows/scripts/install-tools.sh
@@ -93,7 +93,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: "Install Flutter"
-        run: ./.github/workflows/scripts/install-flutter.sh stable
+        run: ./.github/workflows/scripts/install-flutter.sh 3.38.1
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Unit Tests"
