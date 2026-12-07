@@ -543,6 +543,26 @@ public class AdMessageCodecTest {
   }
 
   @Test
+  public void encodeFlutterResponseInfo_withNullFields() {
+    FlutterResponseInfo info =
+        new FlutterResponseInfo(
+            null, null, Collections.emptyList(), null, Collections.emptyMap());
+    final ByteBuffer message =
+        codec.encodeMessage(new FlutterBannerAd.FlutterLoadAdError(1, "domain", "message", info));
+
+    final FlutterAd.FlutterLoadAdError error =
+        (FlutterAd.FlutterLoadAdError) codec.decodeMessage((ByteBuffer) message.position(0));
+    assertNotNull(error);
+    assertEquals(1, error.code);
+    assertEquals("domain", error.domain);
+    assertEquals("message", error.message);
+    assertEquals(info, error.responseInfo);
+    assertNull(error.responseInfo.getResponseId());
+    assertNull(error.responseInfo.getMediationAdapterClassName());
+    assertNull(error.responseInfo.getLoadedAdapterResponseInfo());
+  }
+
+  @Test
   public void encodeFlutterAdError() {
     final ByteBuffer message =
         codec.encodeMessage(new FlutterAd.FlutterAdError(1, "domain", "message"));

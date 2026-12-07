@@ -1677,6 +1677,36 @@ void main() {
       expect(error.responseInfo?.adapterResponses, null);
     });
 
+    test(
+      'encode/decode $LoadAdError with null mediationAdapterClassName',
+      () async {
+        final ResponseInfo responseInfo = ResponseInfo(
+          responseId: null,
+          mediationAdapterClassName: null,
+          adapterResponses: [],
+          loadedAdapterResponseInfo: null,
+          responseExtras: {},
+        );
+        final ByteData byteData = codec.encodeMessage(
+          LoadAdError(
+            3,
+            'com.google.android.libraries.ads.mobile.sdk',
+            'No fill.',
+            responseInfo,
+          ),
+        )!;
+        final LoadAdError error = codec.decodeMessage(byteData);
+        expect(error.code, 3);
+        expect(error.domain, 'com.google.android.libraries.ads.mobile.sdk');
+        expect(error.message, 'No fill.');
+        expect(error.responseInfo?.responseId, isNull);
+        expect(error.responseInfo?.mediationAdapterClassName, isNull);
+        expect(error.responseInfo?.loadedAdapterResponseInfo, isNull);
+        expect(error.responseInfo?.adapterResponses, isEmpty);
+        expect(error.responseInfo?.responseExtras, isEmpty);
+      },
+    );
+
     test('encode/decode $AdError without mediationError', () async {
       final ByteData byteData = codec.encodeMessage(
         AdError(1, 'domain', 'message'),

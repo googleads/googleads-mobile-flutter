@@ -22,18 +22,26 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.content.Context;
+import android.os.Bundle;
 import android.os.Looper;
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError;
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError;
 import com.google.android.libraries.ads.mobile.sdk.common.MediationAdError;
+import com.google.android.libraries.ads.mobile.sdk.common.ResponseInfo;
 import io.flutter.plugin.common.MethodChannel;
 import io.flutter.plugins.googlemobileads.FlutterAd.FlutterAdError;
+import io.flutter.plugins.googlemobileads.FlutterAd.FlutterLoadAdError;
+import io.flutter.plugins.googlemobileads.FlutterAdSize.AdSizeFactory;
+import java.nio.ByteBuffer;
+import java.util.Collections;
 import java.util.Map;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.robolectric.RobolectricTestRunner;
 
-/** Tests for the Next-Gen SDK {@link FlutterAdError} conversion of show errors. */
+/** Tests for Next-Gen SDK {@link FlutterAdError} and {@link FlutterLoadAdError} conversions. */
 @RunWith(RobolectricTestRunner.class)
 public class FlutterAdErrorTest {
 
@@ -101,5 +109,35 @@ public class FlutterAdErrorTest {
             "Error occurred to show a mediation Ad.",
             new FlutterAdError(3900, MEDIATION_DOMAIN, MEDIATION_MESSAGE)),
         arguments.get("error"));
+  }
+
+  @Test
+  public void loadAdError_withNullAdapterClassName_usesNextGenDomainAndEncodes() {
+    final ResponseInfo sdkResponseInfo =
+        new ResponseInfo(null, null, new Bundle(), null, Collections.emptyList());
+    final LoadAdError sdkError =
+        new LoadAdError(LoadAdError.ErrorCode.NO_FILL, "No fill.", sdkResponseInfo);
+
+    final FlutterLoadAdError error = new FlutterLoadAdError(sdkError);
+
+    assertEquals(LoadAdError.ErrorCode.NO_FILL.getValue(), error.code);
+    assertEquals(AdInstanceManager.NEXT_GEN_DOMAIN, error.domain);
+    assertEquals("No fill.", error.message);
+    assertNotNull(error.responseInfo);
+    assertNull(error.responseInfo.getResponseId());
+    assertNull(error.responseInfo.getMediationAdapterClassName());
+    assertNull(error.responseInfo.getLoadedAdapterResponseInfo());
+
+    final AdMessageCodec codec =
+        new AdMessageCodec(
+            mock(Context.class),
+            mock(AdSizeFactory.class),
+            mock(FlutterRequestAgentProvider.class));
+    final ByteBuffer encoded = codec.encodeMessage(error);
+    final FlutterLoadAdError decoded =
+        (FlutterLoadAdError) codec.decodeMessage((ByteBuffer) encoded.position(0));
+    assertEquals(error, decoded);
+    assertNotNull(decoded.responseInfo);
+    assertNull(decoded.responseInfo.getMediationAdapterClassName());
   }
 }
