@@ -1380,9 +1380,11 @@ class AdMessageCodec extends StandardMessageCodec {
 
   Map<String, String> _deepCastStringMap(Map<dynamic, dynamic>? map) {
     if (map == null) return {};
-    return map.map<String, String>(
-      (dynamic key, dynamic value) => MapEntry<String, String>(key, value),
-    );
+    return {
+      for (final MapEntry<dynamic, dynamic> entry in map.entries)
+        if (entry.key != null && entry.value != null)
+          entry.key.toString(): entry.value.toString(),
+    };
   }
 
   Map<String, dynamic> _deepCastStringKeyDynamicValueMap(

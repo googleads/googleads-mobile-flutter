@@ -1748,6 +1748,36 @@ void main() {
       expect(result.latency, 1.0);
     });
 
+    test(
+      'decode $AdapterResponseInfo with null and non-string adUnitMapping values',
+      () {
+        final WriteBuffer buffer = WriteBuffer();
+        buffer.putUint8(141);
+        codec.writeValue(buffer, 'adapter-class');
+        codec.writeValue(buffer, 100);
+        codec.writeValue(buffer, 'description');
+        codec.writeValue(buffer, <dynamic, dynamic>{
+          'string_key': 'value',
+          'bool_key': true,
+          'int_key': 42,
+          'null_key': null,
+          null: 'ignored',
+        });
+        codec.writeValue(buffer, null);
+        codec.writeValue(buffer, 'adSourceName');
+        codec.writeValue(buffer, 'adSourceId');
+        codec.writeValue(buffer, 'adSourceInstanceName');
+        codec.writeValue(buffer, 'adSourceInstanceId');
+
+        final AdapterResponseInfo result = codec.decodeMessage(buffer.done());
+        expect(result.adUnitMapping, <String, String>{
+          'string_key': 'value',
+          'bool_key': 'true',
+          'int_key': '42',
+        });
+      },
+    );
+
     test('encode/decode $InlineAdaptiveSize', () async {
       ByteData byteData = codec.encodeMessage(
         AdSize.getCurrentOrientationInlineAdaptiveBannerAdSize(100),

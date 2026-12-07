@@ -158,13 +158,15 @@ abstract class FlutterAd {
       this.adapterClassName = responseInfo.getAdapterClassName();
       this.latencyMillis = responseInfo.getLatencyMillis();
       this.description = responseInfo.toString();
+      this.adUnitMapping = new HashMap<>();
       if (responseInfo.getCredentials() != null) {
-        this.adUnitMapping = new HashMap<>();
         for (String key : responseInfo.getCredentials().keySet()) {
-          adUnitMapping.put(key, responseInfo.getCredentials().getString(key));
+          @SuppressWarnings("deprecation")
+          Object value = responseInfo.getCredentials().get(key);
+          if (value != null) {
+            adUnitMapping.put(key, value.toString());
+          }
         }
-      } else {
-        adUnitMapping = new HashMap<>();
       }
       if (responseInfo.getAdError() != null) {
         this.error = new FlutterAdError(responseInfo.getAdError());
