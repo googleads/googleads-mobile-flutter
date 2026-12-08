@@ -34,6 +34,7 @@ import org.robolectric.RobolectricTestRunner;
 public class FlutterAdLoaderTest {
 
   private static final String AD_UNIT_ID = "testAdUnitId";
+  private static final String REQUEST_AGENT = "testRequestAgent";
 
   @Test
   public void buildNativeAdRequest_carriesOverNativeAdOptions() {
@@ -45,9 +46,11 @@ public class FlutterAdLoaderTest {
             .setVideoOptions(new VideoOptions.Builder().setStartMuted(false).build())
             .build();
 
-    NativeAdRequest request = FlutterAdLoader.buildNativeAdRequest(AD_UNIT_ID, options);
+    NativeAdRequest request =
+        FlutterAdLoader.buildNativeAdRequest(AD_UNIT_ID, options, REQUEST_AGENT);
 
     assertEquals(AD_UNIT_ID, request.getAdUnitId());
+    assertEquals(REQUEST_AGENT, request.getRequestAgent());
     assertEquals(NativeMediaAspectRatio.LANDSCAPE, request.getMediaAspectRatio());
     assertEquals(AdChoicesPlacement.BOTTOM_LEFT, request.getAdChoicesPlacement());
     assertTrue(request.isImageLoadingDisabled());
@@ -74,7 +77,8 @@ public class FlutterAdLoaderTest {
 
       assertEquals(
           expected[i],
-          FlutterAdLoader.buildNativeAdRequest(AD_UNIT_ID, options).getMediaAspectRatio());
+          FlutterAdLoader.buildNativeAdRequest(AD_UNIT_ID, options, REQUEST_AGENT)
+              .getMediaAspectRatio());
     }
   }
 
@@ -84,7 +88,8 @@ public class FlutterAdLoaderTest {
         new NativeAdRequest.Builder(AD_UNIT_ID, List.of(NativeAdType.NATIVE)).build();
 
     NativeAdRequest request =
-        FlutterAdLoader.buildNativeAdRequest(AD_UNIT_ID, new NativeAdOptions.Builder().build());
+        FlutterAdLoader.buildNativeAdRequest(
+            AD_UNIT_ID, new NativeAdOptions.Builder().build(), REQUEST_AGENT);
 
     assertEquals(defaults.getMediaAspectRatio(), request.getMediaAspectRatio());
     assertEquals(defaults.getAdChoicesPlacement(), request.getAdChoicesPlacement());

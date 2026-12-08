@@ -97,8 +97,10 @@ public class FlutterAdLoader {
   public void loadNativeAd(
       @NonNull String adUnitId,
       @NonNull NativeAdLoaderCallback nativeAdLoaderCallback,
-      @NonNull NativeAdOptions nativeAdOptions) {
-    NativeAdLoader.load(buildNativeAdRequest(adUnitId, nativeAdOptions), nativeAdLoaderCallback);
+      @NonNull NativeAdOptions nativeAdOptions,
+      @NonNull String requestAgent) {
+    NativeAdLoader.load(
+        buildNativeAdRequest(adUnitId, nativeAdOptions, requestAgent), nativeAdLoaderCallback);
   }
 
   /**
@@ -110,7 +112,9 @@ public class FlutterAdLoader {
   @VisibleForTesting
   @NonNull
   static NativeAdRequest buildNativeAdRequest(
-      @NonNull String adUnitId, @NonNull NativeAdOptions nativeAdOptions) {
+      @NonNull String adUnitId,
+      @NonNull NativeAdOptions nativeAdOptions,
+      @NonNull String requestAgent) {
     VideoOptions videoOptions =
         nativeAdOptions.getVideoOptions() == null
             ? new VideoOptions.Builder().build()
@@ -123,7 +127,8 @@ public class FlutterAdLoader {
                 .build();
     NativeAdRequest.Builder builder =
         new NativeAdRequest.Builder(adUnitId, List.of(NativeAdType.NATIVE))
-            .setVideoOptions(videoOptions);
+            .setVideoOptions(videoOptions)
+            .setRequestAgent(requestAgent);
     NativeMediaAspectRatio mediaAspectRatio =
         toMediaAspectRatio(nativeAdOptions.getMediaAspectRatio());
     if (mediaAspectRatio != null) {
@@ -177,7 +182,8 @@ public class FlutterAdLoader {
   public void loadAdManagerNativeAd(
       @NonNull String adUnitId,
       @NonNull NativeAdLoaderCallback nativeAdLoaderCallback,
-      @NonNull NativeAdOptions nativeAdOptions) {
-    loadNativeAd(adUnitId, nativeAdLoaderCallback, nativeAdOptions);
+      @NonNull NativeAdOptions nativeAdOptions,
+      @NonNull String requestAgent) {
+    loadNativeAd(adUnitId, nativeAdLoaderCallback, nativeAdOptions, requestAgent);
   }
 }
