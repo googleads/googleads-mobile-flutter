@@ -34,6 +34,59 @@ Future<void> handlePlatformMessage(ByteData? data) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+    'destroying all interstitial preloaders preserves rewarded callbacks',
+    () async {
+      final AdInstanceManager previousInstanceManager = instanceManager;
+      instanceManager = AdInstanceManager('google_mobile_ads/test_preloader');
+      final MethodChannel channel = instanceManager.channel;
+      final TestDefaultBinaryMessenger messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (MethodCall _) async => null);
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(channel, null);
+        channel.setMethodCallHandler(null);
+        instanceManager = previousInstanceManager;
+      });
+
+      const interstitialId = 'interstitial-preload';
+      const rewardedId = 'rewarded-preload';
+      const config = PreloadConfiguration(adUnitId: 'test-unit');
+      final exhaustedIds = <String>[];
+      final callback = PreloadCallback(onAdsExhausted: exhaustedIds.add);
+
+      await InterstitialAdPreloader.start(
+        preloadId: interstitialId,
+        preloadConfiguration: config,
+        callback: callback,
+      );
+      addTearDown(() => InterstitialAdPreloader.destroy(interstitialId));
+      await RewardedAdPreloader.start(
+        preloadId: rewardedId,
+        preloadConfiguration: config,
+        callback: callback,
+      );
+      addTearDown(() => RewardedAdPreloader.destroy(rewardedId));
+
+      await InterstitialAdPreloader.destroyAll();
+
+      for (final String preloadId in <String>[interstitialId, rewardedId]) {
+        await messenger.handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(
+            MethodCall('onPreloadEvent', <String, String>{
+              'preloadId': preloadId,
+              'eventName': 'onAdsExhausted',
+            }),
+          ),
+          (ByteData? _) {},
+        );
+      }
+
+      expect(exhaustedIds, <String>[rewardedId]);
+    },
+  );
+
   group('GoogleMobileAds', () {
     final List<MethodCall> log = <MethodCall>[];
     final AdMessageCodec codec = AdMessageCodec();
