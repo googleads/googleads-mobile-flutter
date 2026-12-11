@@ -1,5 +1,7 @@
 ## Liftoff Monetize Flutter Mediation Adapter Changelog
 
+#### Version 1.6.1 (In progress)
+
 #### Version 1.6.0
 - Supports [Liftoff Monetize Android adapter version 7.8.0.0](https://github.com/googleads/googleads-mobile-android-mediation/blob/main/ThirdPartyAdapters/liftoffmonetize/CHANGELOG.md#version-7800).
 - Supports [Liftoff Monetize iOS adapter version 7.8.0.0](https://github.com/googleads/googleads-mobile-ios-mediation/blob/main/adapters/LiftoffMonetize/CHANGELOG.md#version-7800).
