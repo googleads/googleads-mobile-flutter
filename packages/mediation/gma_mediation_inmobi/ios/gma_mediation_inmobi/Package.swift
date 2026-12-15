@@ -18,7 +18,7 @@ let package = Package(
     .package(name: "FlutterFramework", path: "../FlutterFramework"),
     .package(
       url: "https://github.com/googleads/googleads-mobile-ios-mediation-inmobi.git",
-      from: "11.5.000"),
+      from: "11.6.000"),
   ],
   targets: [
     .target(
