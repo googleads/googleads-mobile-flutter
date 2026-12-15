@@ -1,6 +1,7 @@
 ## myTarget Flutter Mediation Adapter Changelog
 
 #### Version 1.18.0 (In progress)
+- Now requires minimum iOS version `14.0`.
 
 #### Version 1.17.0
 - Supports [myTarget Android adapter version 5.52.5.0](https://github.com/googleads/googleads-mobile-android-mediation/blob/main/ThirdPartyAdapters/mytarget/CHANGELOG.md#version-55250).

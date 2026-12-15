@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   s.source_files = 'gma_mediation_mytarget/Sources/gma_mediation_mytarget/**/*'
   s.dependency 'Flutter'
   s.dependency 'GoogleMobileAdsMediationMyTarget', '~>5.48.0.0'
-  s.platform = :ios, '13.0'
+  s.platform = :ios, '14.0'
   s.static_framework = true
 
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }

@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
   name: "gma_mediation_mytarget",
   platforms: [
-    .iOS("13.0")
+    .iOS("14.0")
   ],
   products: [
     .library(
