@@ -17,8 +17,8 @@ package io.flutter.plugins.googlemobileads;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAd;
 import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAdPreloader;
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest;
@@ -36,6 +36,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 class FlutterAdPreloader {
+
+  private static final String TAG = "FlutterAdPreloader";
 
   private final Context context;
   private final AdInstanceManager instanceManager;
@@ -112,15 +114,21 @@ class FlutterAdPreloader {
           }
         };
 
+        boolean started;
         if (className.equals("InterstitialAd")) {
-          InterstitialAdPreloader.start(preloadId, config, callback);
+          started = InterstitialAdPreloader.start(preloadId, config, callback);
         } else if (className.equals("RewardedAd")) {
-          RewardedAdPreloader.start(preloadId, config, callback);
+          started = RewardedAdPreloader.start(preloadId, config, callback);
         } else if (className.equals("AppOpenAd")) {
-          AppOpenAdPreloader.start(preloadId, config, callback);
+          started = AppOpenAdPreloader.start(preloadId, config, callback);
         } else {
           result.error("PreloadError", "Unsupported className: " + className, null);
           break;
+        }
+        if (!started) {
+          Log.w(
+              TAG,
+              "Failed to start preloading for " + className + " with preloadId: " + preloadId);
         }
         preloadIdToAdUnitId.put(preloadId, adUnitId);
         result.success(null);
@@ -135,15 +143,21 @@ class FlutterAdPreloader {
           break;
         }
 
+        boolean destroyed;
         if (className.equals("InterstitialAd")) {
-          InterstitialAdPreloader.destroy(preloadId);
+          destroyed = InterstitialAdPreloader.destroy(preloadId);
         } else if (className.equals("RewardedAd")) {
-          RewardedAdPreloader.destroy(preloadId);
+          destroyed = RewardedAdPreloader.destroy(preloadId);
         } else if (className.equals("AppOpenAd")) {
-          AppOpenAdPreloader.destroy(preloadId);
+          destroyed = AppOpenAdPreloader.destroy(preloadId);
         } else {
           result.error("PreloadError", "Unsupported className: " + className, null);
           break;
+        }
+        if (!destroyed) {
+          Log.w(
+              TAG,
+              "Failed to destroy preloader for " + className + " with preloadId: " + preloadId);
         }
         preloadIdToAdUnitId.remove(preloadId);
         result.success(null);

@@ -28,6 +28,16 @@ static NSDictionary *serializeConfig(GADPreloadConfigurationV2 *config) {
   };
 }
 
+static NSString *PreloadIDFromPreloader(id preloader) {
+  if ([preloader respondsToSelector:NSSelectorFromString(@"preloadID")]) {
+    return [preloader valueForKey:@"preloadID"];
+  }
+  if ([preloader respondsToSelector:NSSelectorFromString(@"preloadId")]) {
+    return [preloader valueForKey:@"preloadId"];
+  }
+  return nil;
+}
+
 @interface FLTAdPreloader () <GADPreloadDelegate>
 @end
 
@@ -67,9 +77,9 @@ static NSDictionary *serializeConfig(GADPreloadConfigurationV2 *config) {
       config = [allocatedConfig initWithAdUnitID:adUnitId request:gadRequest];
     } else if ([allocatedConfig respondsToSelector:@selector(initWithAdUnitID:)]) {
       config = [allocatedConfig initWithAdUnitID:adUnitId];
-      if ([config respondsToSelector:@selector(setRequest:)]) {
+      if ([config respondsToSelector:NSSelectorFromString(@"setRequest:")]) {
         [config setValue:gadRequest forKey:@"request"];
-      } else if ([config respondsToSelector:@selector(setAdRequest:)]) {
+      } else if ([config respondsToSelector:NSSelectorFromString(@"setAdRequest:")]) {
         [config setValue:gadRequest forKey:@"adRequest"];
       } else {
         @try {
@@ -80,14 +90,10 @@ static NSDictionary *serializeConfig(GADPreloadConfigurationV2 *config) {
       }
     } else {
       config = [allocatedConfig init];
-      if ([config respondsToSelector:@selector(setAdUnitID:)]) {
-        [config performSelector:@selector(setAdUnitID:) withObject:adUnitId];
-      } else {
-        [config setValue:adUnitId forKey:@"adUnitID"];
-      }
-      if ([config respondsToSelector:@selector(setRequest:)]) {
+      [config setValue:adUnitId forKey:@"adUnitID"];
+      if ([config respondsToSelector:NSSelectorFromString(@"setRequest:")]) {
         [config setValue:gadRequest forKey:@"request"];
-      } else if ([config respondsToSelector:@selector(setAdRequest:)]) {
+      } else if ([config respondsToSelector:NSSelectorFromString(@"setAdRequest:")]) {
         [config setValue:gadRequest forKey:@"adRequest"];
       } else {
         @try {
@@ -317,12 +323,7 @@ static NSDictionary *serializeConfig(GADPreloadConfigurationV2 *config) {
 }
 
 - (void)preloader:(id)preloader didPreloadAd:(id)ad {
-  NSString *preloadId = nil;
-  if ([preloader respondsToSelector:@selector(preloadID)]) {
-    preloadId = [preloader performSelector:@selector(preloadID)];
-  } else if ([preloader respondsToSelector:@selector(preloadId)]) {
-    preloadId = [preloader performSelector:@selector(preloadId)];
-  }
+  NSString *preloadId = PreloadIDFromPreloader(preloader);
 
   if (!preloadId) {
     return;
@@ -343,12 +344,7 @@ static NSDictionary *serializeConfig(GADPreloadConfigurationV2 *config) {
 }
 
 - (void)preloader:(id)preloader didFailToPreloadAdWithError:(NSError *)error {
-  NSString *preloadId = nil;
-  if ([preloader respondsToSelector:@selector(preloadID)]) {
-    preloadId = [preloader performSelector:@selector(preloadID)];
-  } else if ([preloader respondsToSelector:@selector(preloadId)]) {
-    preloadId = [preloader performSelector:@selector(preloadId)];
-  }
+  NSString *preloadId = PreloadIDFromPreloader(preloader);
 
   if (!preloadId) {
     return;
@@ -364,12 +360,7 @@ static NSDictionary *serializeConfig(GADPreloadConfigurationV2 *config) {
 }
 
 - (void)preloaderDidExhaustPreloadedAds:(id)preloader {
-  NSString *preloadId = nil;
-  if ([preloader respondsToSelector:@selector(preloadID)]) {
-    preloadId = [preloader performSelector:@selector(preloadID)];
-  } else if ([preloader respondsToSelector:@selector(preloadId)]) {
-    preloadId = [preloader performSelector:@selector(preloadId)];
-  }
+  NSString *preloadId = PreloadIDFromPreloader(preloader);
 
   if (!preloadId) {
     return;
