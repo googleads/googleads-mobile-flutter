@@ -1,6 +1,9 @@
 ## InMobi Flutter Mediation Adapter Changelog
 
-#### Version 2.5.0 (In progress)
+#### Version 2.5.0
+- Supports [inMobi Android adapter version 11.6.0.0](https://github.com/googleads/googleads-mobile-android-mediation/blob/main/ThirdPartyAdapters/inmobi/CHANGELOG.md#version-11600).
+- Supports [inMobi iOS adapter version 11.6.0.0](https://github.com/googleads/googleads-mobile-ios-mediation/blob/main/adapters/InMobi/CHANGELOG.md#version-11600).
+- Built and tested with the Google Mobile Ads Flutter Plugin version 9.3.0.
 
 #### Version 2.4.1
 - Supports [inMobi Android adapter version 11.5.1.0](https://github.com/googleads/googleads-mobile-android-mediation/blob/main/ThirdPartyAdapters/inmobi/CHANGELOG.md#version-11510).
