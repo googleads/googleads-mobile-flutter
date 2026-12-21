@@ -1,6 +1,9 @@
 ## Mintegral Flutter Mediation Adapter Changelog
 
-#### Version 2.3.0 (In progress)
+#### Version 2.3.0
+- Supports [Mintegral Android adapter version 17.2.31.0](https://github.com/googleads/googleads-mobile-android-mediation/blob/main/ThirdPartyAdapters/mintegral/CHANGELOG.md#version-172310).
+- Supports [Mintegral iOS adapter version 8.2.0.0](https://github.com/googleads/googleads-mobile-ios-mediation/blob/main/adapters/Mintegral/CHANGELOG.md#version-8200).
+- Built and tested with the Google Mobile Ads Flutter Plugin version 9.3.0.
 
 #### Version 2.2.0
 - Supports [Mintegral Android adapter version 17.2.21.0](https://github.com/googleads/googleads-mobile-android-mediation/blob/main/ThirdPartyAdapters/mintegral/CHANGELOG.md#version-172210).
