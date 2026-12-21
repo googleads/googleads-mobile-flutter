@@ -16,7 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/src/ad_instance_manager.dart';
 
-/// Shared test functions.
+/// Shared test utility functions for google_mobile_ads unit tests.
 class TestUtil {
   /// Mocks sending an ad event to [instanceManager].
   ///
