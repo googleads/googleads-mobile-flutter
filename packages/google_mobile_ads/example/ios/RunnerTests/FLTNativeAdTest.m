@@ -95,6 +95,12 @@
          customOptions:[OCMArg isEqual:customOptions]]);
   }
 
+  // Mock callback of paid event delegate method.
+  GADAdValue *adValue = OCMClassMock([GADAdValue class]);
+  OCMStub([adValue value]).andReturn(NSDecimalNumber.one);
+  OCMStub([adValue precision]).andReturn(GADAdValuePrecisionEstimated);
+  OCMStub([adValue currencyCode]).andReturn(@"currencyCode");
+
   OCMStub(
       [mockGADNativeAd setDelegate:[OCMArg checkWithBlock:^BOOL(id obj) {
                          id<GADNativeAdDelegate> delegate = obj;
@@ -103,20 +109,10 @@
                          [delegate nativeAdWillPresentScreen:mockGADNativeAd];
                          [delegate nativeAdDidDismissScreen:mockGADNativeAd];
                          [delegate nativeAdWillDismissScreen:mockGADNativeAd];
+                         [delegate nativeAd:mockGADNativeAd
+                             didRecordPaidEventWithAdValue:adValue];
                          return YES;
                        }]]);
-
-  // Mock callback of paid event handler.
-  GADAdValue *adValue = OCMClassMock([GADAdValue class]);
-  OCMStub([adValue value]).andReturn(NSDecimalNumber.one);
-  OCMStub([adValue precision]).andReturn(GADAdValuePrecisionEstimated);
-  OCMStub([adValue currencyCode]).andReturn(@"currencyCode");
-  OCMStub([mockGADNativeAd
-      setPaidEventHandler:[OCMArg checkWithBlock:^BOOL(id obj) {
-        GADPaidEventHandler handler = obj;
-        handler(adValue);
-        return YES;
-      }]]);
 
   // Check ad loader delegate methods forward to ad instance manager.
   [(id<GADNativeAdLoaderDelegate>)ad.adLoader.delegate
@@ -131,8 +127,6 @@
                                     didFailToReceiveAdWithError:error];
   OCMVerify([mockManager onAdFailedToLoad:[OCMArg isEqual:ad]
                                     error:[OCMArg isEqual:error]]);
-
-  OCMVerify([mockGADNativeAd setPaidEventHandler:[OCMArg any]]);
 
   // Check GADNativeAdDelegate methods forward to ad instance manager.
   OCMVerify([mockGADNativeAd setDelegate:[OCMArg isEqual:ad]]);

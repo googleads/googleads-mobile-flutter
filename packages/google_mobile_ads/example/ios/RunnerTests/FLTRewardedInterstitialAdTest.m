@@ -69,6 +69,12 @@
         [invocation getArgument:&completionHandler atIndex:4];
         completionHandler(rewardedInterstitialClassMock, nil);
       });
+  // Mock callback of paid event delegate method.
+  GADAdValue *adValue = OCMClassMock([GADAdValue class]);
+  OCMStub([adValue value]).andReturn(NSDecimalNumber.one);
+  OCMStub([adValue precision]).andReturn(GADAdValuePrecisionEstimated);
+  OCMStub([adValue currencyCode]).andReturn(@"currencyCode");
+
   // Stub setting of FullScreenContentDelegate to invoke delegate callbacks.
   NSError *error = OCMClassMock([NSError class]);
   OCMStub(
@@ -79,6 +85,8 @@
         XCTAssertEqual(delegate, ad);
         [delegate adDidRecordImpression:rewardedInterstitialClassMock];
         [delegate adDidRecordClick:rewardedInterstitialClassMock];
+        [delegate ad:rewardedInterstitialClassMock
+            didRecordPaidEventWithAdValue:adValue];
         [delegate adDidDismissFullScreenContent:rewardedInterstitialClassMock];
         [delegate adWillPresentFullScreenContent:rewardedInterstitialClassMock];
         [delegate adWillDismissFullScreenContent:rewardedInterstitialClassMock];
@@ -101,17 +109,6 @@
         rewardHandler();
       });
 
-  // Mock callback of paid event handler.
-  GADAdValue *adValue = OCMClassMock([GADAdValue class]);
-  OCMStub([adValue value]).andReturn(NSDecimalNumber.one);
-  OCMStub([adValue precision]).andReturn(GADAdValuePrecisionEstimated);
-  OCMStub([adValue currencyCode]).andReturn(@"currencyCode");
-  OCMStub([rewardedInterstitialClassMock
-      setPaidEventHandler:[OCMArg checkWithBlock:^BOOL(id obj) {
-        GADPaidEventHandler handler = obj;
-        handler(adValue);
-        return YES;
-      }]]);
   // Call load and check expected interactions with mocks.
   [ad load];
 

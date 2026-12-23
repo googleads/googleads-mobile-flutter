@@ -398,17 +398,6 @@
     _bannerView.adUnitID = adUnitId;
     self.adId = adId;
     self.bannerView.rootViewController = rootViewController;
-    __weak FLTBannerAd *weakSelf = self;
-    self.bannerView.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-      if (weakSelf.manager == nil) {
-        return;
-      }
-      [weakSelf.manager onPaidEvent:weakSelf
-                              value:[[FLTAdValue alloc]
-                                        initWithValue:value.value
-                                            precision:(NSInteger)value.precision
-                                         currencyCode:value.currencyCode]];
-    };
   }
   return self;
 }
@@ -467,6 +456,18 @@
   [manager adDidRecordClick:self];
 }
 
+- (void)bannerView:(nonnull GADBannerView *)bannerView
+    didRecordPaidEventWithAdValue:(nonnull GADAdValue *)value {
+  if (self.manager == nil) {
+    return;
+  }
+  [self.manager
+      onPaidEvent:self
+            value:[[FLTAdValue alloc] initWithValue:value.value
+                                          precision:(NSInteger)value.precision
+                                       currencyCode:value.currencyCode]];
+}
+
 #pragma mark - FlutterPlatformView
 - (nonnull UIView *)view {
   return self.bannerView;
@@ -505,18 +506,6 @@
       [validAdSizes addObject:NSValueFromGADAdSize(size.size)];
     }
     _bannerView.validAdSizes = validAdSizes;
-
-    __weak FLTGAMBannerAd *weakSelf = self;
-    self.bannerView.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-      if (weakSelf.manager == nil) {
-        return;
-      }
-      [weakSelf.manager onPaidEvent:weakSelf
-                              value:[[FLTAdValue alloc]
-                                        initWithValue:value.value
-                                            precision:(NSInteger)value.precision
-                                         currencyCode:value.currencyCode]];
-    };
   }
   return self;
 }
@@ -570,18 +559,6 @@
     _bannerView.appEventDelegate = self;
     _bannerView.delegate = self;
     _bannerView.adSizeDelegate = self;
-
-    __weak FLTFluidGAMBannerAd *weakSelf = self;
-    self.bannerView.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-      if (weakSelf.manager == nil) {
-        return;
-      }
-      [weakSelf.manager onPaidEvent:weakSelf
-                              value:[[FLTAdValue alloc]
-                                        initWithValue:value.value
-                                            precision:(NSInteger)value.precision
-                                         currencyCode:value.currencyCode]];
-    };
   }
   return self;
 }
@@ -704,6 +681,18 @@
   [manager adDidRecordClick:self];
 }
 
+- (void)ad:(nonnull id<GADFullScreenPresentingAd>)ad
+    didRecordPaidEventWithAdValue:(nonnull GADAdValue *)value {
+  if (self.manager == nil) {
+    return;
+  }
+  [self.manager
+      onPaidEvent:self
+            value:[[FLTAdValue alloc] initWithValue:value.value
+                                          precision:(NSInteger)value.precision
+                                       currencyCode:value.currencyCode]];
+}
+
 @end
 
 #pragma mark - FLTInterstitialAd
@@ -747,18 +736,6 @@
 
         ad.fullScreenContentDelegate = self;
         self->_interstitialView = ad;
-        __weak FLTInterstitialAd *weakSelf = self;
-        ad.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-          if (weakSelf.manager == nil) {
-            return;
-          }
-          [weakSelf.manager
-              onPaidEvent:weakSelf
-                    value:[[FLTAdValue alloc]
-                              initWithValue:value.value
-                                  precision:(NSInteger)value.precision
-                               currencyCode:value.currencyCode]];
-        };
 
         [self.manager onAdLoaded:self responseInfo:ad.responseInfo];
       }];
@@ -775,18 +752,6 @@
 - (void)onAdLoaded:(GADInterstitialAd *_Nonnull)ad {
   ad.fullScreenContentDelegate = self;
   self->_interstitialView = ad;
-  __weak FLTInterstitialAd *weakSelf = self;
-  ad.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-    if (weakSelf.manager == nil) {
-      return;
-    }
-    [weakSelf.manager
-        onPaidEvent:weakSelf
-              value:[[FLTAdValue alloc]
-                        initWithValue:value.value
-                            precision:(NSInteger)value.precision
-                         currencyCode:value.currencyCode]];
-  };
 
   [self.manager onAdLoaded:self responseInfo:ad.responseInfo];
 }
@@ -830,18 +795,6 @@
                 [self.manager onAdLoaded:self responseInfo:ad.responseInfo];
                 ad.fullScreenContentDelegate = self;
                 ad.appEventDelegate = self;
-                __weak FLTGAMInterstitialAd *weakSelf = self;
-                ad.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-                  if (weakSelf.manager == nil) {
-                    return;
-                  }
-                  [weakSelf.manager
-                      onPaidEvent:weakSelf
-                            value:[[FLTAdValue alloc]
-                                      initWithValue:value.value
-                                          precision:(NSInteger)value.precision
-                                       currencyCode:value.currencyCode]];
-                };
 
                 self->_insterstitial = ad;
               }];
@@ -853,35 +806,11 @@
     gamAd.fullScreenContentDelegate = self;
     gamAd.appEventDelegate = self;
     self->_insterstitial = gamAd;
-    __weak FLTGAMInterstitialAd *weakSelf = self;
-    gamAd.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-      if (weakSelf.manager == nil) {
-        return;
-      }
-      [weakSelf.manager
-          onPaidEvent:weakSelf
-                value:[[FLTAdValue alloc]
-                          initWithValue:value.value
-                              precision:(NSInteger)value.precision
-                           currencyCode:value.currencyCode]];
-    };
 
     [self.manager onAdLoaded:self responseInfo:gamAd.responseInfo];
   } else {
     ad.fullScreenContentDelegate = self;
     self->_insterstitial = (GAMInterstitialAd *)ad;
-    __weak FLTGAMInterstitialAd *weakSelf = self;
-    ad.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-      if (weakSelf.manager == nil) {
-        return;
-      }
-      [weakSelf.manager
-          onPaidEvent:weakSelf
-                value:[[FLTAdValue alloc]
-                          initWithValue:value.value
-                              precision:(NSInteger)value.precision
-                           currencyCode:value.currencyCode]];
-    };
 
     [self.manager onAdLoaded:self responseInfo:ad.responseInfo];
   }
@@ -949,18 +878,6 @@
                     [self.manager onAdFailedToLoad:self error:error];
                     return;
                   }
-                  __weak FLTRewardedAd *weakSelf = self;
-                  rewardedAd.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-                    if (weakSelf.manager == nil) {
-                      return;
-                    }
-                    [weakSelf.manager
-                        onPaidEvent:weakSelf
-                              value:[[FLTAdValue alloc]
-                                        initWithValue:value.value
-                                            precision:(NSInteger)value.precision
-                                         currencyCode:value.currencyCode]];
-                  };
                   rewardedAd.fullScreenContentDelegate = self;
                   self->_rewardedView = rewardedAd;
                   [self.manager onAdLoaded:self
@@ -999,18 +916,6 @@
 - (void)onAdLoaded:(GADRewardedAd *_Nonnull)ad {
   ad.fullScreenContentDelegate = self;
   self->_rewardedView = ad;
-  __weak FLTRewardedAd *weakSelf = self;
-  ad.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-    if (weakSelf.manager == nil) {
-      return;
-    }
-    [weakSelf.manager
-        onPaidEvent:weakSelf
-              value:[[FLTAdValue alloc]
-                        initWithValue:value.value
-                            precision:(NSInteger)value.precision
-                         currencyCode:value.currencyCode]];
-  };
 
   [self.manager onAdLoaded:self responseInfo:ad.responseInfo];
 }
@@ -1063,19 +968,6 @@
           [self.manager onAdFailedToLoad:self error:error];
           return;
         }
-        __weak FLTRewardedInterstitialAd *weakSelf = self;
-        rewardedInterstitialAd.paidEventHandler =
-            ^(GADAdValue *_Nonnull value) {
-              if (weakSelf.manager == nil) {
-                return;
-              }
-              [weakSelf.manager
-                  onPaidEvent:weakSelf
-                        value:[[FLTAdValue alloc]
-                                  initWithValue:value.value
-                                      precision:(NSInteger)value.precision
-                                   currencyCode:value.currencyCode]];
-            };
         rewardedInterstitialAd.fullScreenContentDelegate = self;
         self->_rewardedInterstitialView = rewardedInterstitialAd;
         [self.manager onAdLoaded:self
@@ -1159,18 +1051,6 @@
                    [self.manager onAdFailedToLoad:self error:error];
                    return;
                  }
-                 __weak FLTAppOpenAd *weakSelf = self;
-                 appOpenAd.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-                   if (weakSelf.manager == nil) {
-                     return;
-                   }
-                   [weakSelf.manager
-                       onPaidEvent:weakSelf
-                             value:[[FLTAdValue alloc]
-                                       initWithValue:value.value
-                                           precision:(NSInteger)value.precision
-                                        currencyCode:value.currencyCode]];
-                 };
                  appOpenAd.fullScreenContentDelegate = self;
 
                  self->_appOpenAd = appOpenAd;
@@ -1190,18 +1070,6 @@
 - (void)onAdLoaded:(GADAppOpenAd *_Nonnull)ad {
   ad.fullScreenContentDelegate = self;
   self->_appOpenAd = ad;
-  __weak FLTAppOpenAd *weakSelf = self;
-  ad.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-    if (weakSelf.manager == nil) {
-      return;
-    }
-    [weakSelf.manager
-        onPaidEvent:weakSelf
-              value:[[FLTAdValue alloc]
-                        initWithValue:value.value
-                            precision:(NSInteger)value.precision
-                         currencyCode:value.currencyCode]];
-  };
 
   [self.manager onAdLoaded:self responseInfo:ad.responseInfo];
 }
@@ -1285,18 +1153,6 @@
   }
 
   nativeAd.delegate = self;
-
-  __weak FLTNativeAd *weakSelf = self;
-  nativeAd.paidEventHandler = ^(GADAdValue *_Nonnull value) {
-    if (weakSelf.manager == nil) {
-      return;
-    }
-    [weakSelf.manager
-        onPaidEvent:weakSelf
-              value:[[FLTAdValue alloc] initWithValue:value.value
-                                            precision:(NSInteger)value.precision
-                                         currencyCode:value.currencyCode]];
-  };
   [manager onAdLoaded:self responseInfo:nativeAd.responseInfo];
 }
 
@@ -1309,6 +1165,18 @@
 
 - (void)nativeAdDidRecordClick:(GADNativeAd *)nativeAd {
   [manager adDidRecordClick:self];
+}
+
+- (void)nativeAd:(nonnull GADNativeAd *)nativeAd
+    didRecordPaidEventWithAdValue:(nonnull GADAdValue *)value {
+  if (self.manager == nil) {
+    return;
+  }
+  [self.manager
+      onPaidEvent:self
+            value:[[FLTAdValue alloc] initWithValue:value.value
+                                          precision:(NSInteger)value.precision
+                                       currencyCode:value.currencyCode]];
 }
 
 - (void)nativeAdDidRecordImpression:(GADNativeAd *)nativeAd {

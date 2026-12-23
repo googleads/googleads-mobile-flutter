@@ -88,17 +88,11 @@
         rewardHandler();
       });
 
-  // Mock callback of paid event handler.
+  // Mock callback of paid event delegate method.
   GADAdValue *adValue = OCMClassMock([GADAdValue class]);
   OCMStub([adValue value]).andReturn(NSDecimalNumber.one);
   OCMStub([adValue precision]).andReturn(GADAdValuePrecisionEstimated);
   OCMStub([adValue currencyCode]).andReturn(@"currencyCode");
-  OCMStub([rewardedClassMock
-      setPaidEventHandler:[OCMArg checkWithBlock:^BOOL(id obj) {
-        GADPaidEventHandler handler = obj;
-        handler(adValue);
-        return YES;
-      }]]);
 
   // Setup mock for UIApplication.sharedInstance
   id uiApplicationClassMock = OCMClassMock([UIApplication class]);
@@ -117,6 +111,8 @@
   OCMVerify(
       [rewardedClassMock setFullScreenContentDelegate:[OCMArg isEqual:ad]]);
   XCTAssertEqual(ad.rewardedAd, rewardedClassMock);
+  [fullScreenContentDelegate ad:rewardedClassMock
+      didRecordPaidEventWithAdValue:adValue];
   OCMVerify([mockManager
       onPaidEvent:[OCMArg isEqual:ad]
             value:[OCMArg checkWithBlock:^BOOL(id obj) {

@@ -71,13 +71,14 @@
       bannerViewDidRecordClick:OCMClassMock([GADBannerView class])];
   OCMVerify([mockManager adDidRecordClick:[OCMArg isEqual:fluidAd]]);
 
-  // Mock callback of paid event handler.
+  // Mock callback of paid event delegate method.
   GADAdValue *adValue = OCMClassMock([GADAdValue class]);
   OCMStub([adValue value]).andReturn(NSDecimalNumber.one);
   OCMStub([adValue precision]).andReturn(GADAdValuePrecisionEstimated);
   OCMStub([adValue currencyCode]).andReturn(@"currencyCode");
 
-  fluidAd.bannerView.paidEventHandler(adValue);
+  [fluidAd.bannerView.delegate bannerView:OCMClassMock([GADBannerView class])
+            didRecordPaidEventWithAdValue:adValue];
   OCMVerify([mockManager
       onPaidEvent:[OCMArg isEqual:fluidAd]
             value:[OCMArg checkWithBlock:^BOOL(id obj) {

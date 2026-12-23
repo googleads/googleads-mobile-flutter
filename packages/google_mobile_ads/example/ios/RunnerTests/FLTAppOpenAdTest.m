@@ -72,6 +72,12 @@
         completionHandler(appOpenClassMock, nil);
       });
   // Stub setting of FullScreenContentDelegate to invoke delegate callbacks.
+  // Mock callback of paid event delegate method.
+  GADAdValue *adValue = OCMClassMock([GADAdValue class]);
+  OCMStub([adValue value]).andReturn(NSDecimalNumber.one);
+  OCMStub([adValue precision]).andReturn(GADAdValuePrecisionEstimated);
+  OCMStub([adValue currencyCode]).andReturn(@"currencyCode");
+
   NSError *error = OCMClassMock([NSError class]);
   OCMStub([appOpenClassMock setFullScreenContentDelegate:[OCMArg any]])
       .andDo(^(NSInvocation *invocation) {
@@ -80,6 +86,7 @@
         XCTAssertEqual(delegate, ad);
         [delegate adDidRecordImpression:appOpenClassMock];
         [delegate adDidRecordClick:appOpenClassMock];
+        [delegate ad:appOpenClassMock didRecordPaidEventWithAdValue:adValue];
         [delegate adDidDismissFullScreenContent:appOpenClassMock];
         [delegate adWillPresentFullScreenContent:appOpenClassMock];
         [delegate adWillDismissFullScreenContent:appOpenClassMock];
@@ -88,18 +95,6 @@
       });
   GADResponseInfo *responseInfo = OCMClassMock([GADResponseInfo class]);
   OCMStub([appOpenClassMock responseInfo]).andReturn(responseInfo);
-
-  // Mock callback of paid event handler.
-  GADAdValue *adValue = OCMClassMock([GADAdValue class]);
-  OCMStub([adValue value]).andReturn(NSDecimalNumber.one);
-  OCMStub([adValue precision]).andReturn(GADAdValuePrecisionEstimated);
-  OCMStub([adValue currencyCode]).andReturn(@"currencyCode");
-  OCMStub([appOpenClassMock
-      setPaidEventHandler:[OCMArg checkWithBlock:^BOOL(id obj) {
-        GADPaidEventHandler handler = obj;
-        handler(adValue);
-        return YES;
-      }]]);
   // Call load and check expected interactions with mocks.
   [ad load];
 
