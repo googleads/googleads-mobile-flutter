@@ -91,10 +91,6 @@ class AdInstanceManager {
     _preloadCallbacks.remove(preloadId);
   }
 
-  void clearAllPreloadCallbacks() {
-    _preloadCallbacks.clear();
-  }
-
   void _handlePreloadEvent(
     String preloadId,
     String eventName,
