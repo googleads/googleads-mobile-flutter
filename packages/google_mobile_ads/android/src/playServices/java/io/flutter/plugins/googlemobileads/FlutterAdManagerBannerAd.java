@@ -85,6 +85,7 @@ class FlutterAdManagerBannerAd extends FlutterAd implements FlutterAdLoadedListe
       allSizes[i] = sizes.get(i).getAdSize();
     }
     adView.setAdSizes(allSizes);
+    adView.setOnPaidEventListener(new FlutterPaidEventListener(manager, this));
     adView.setAdListener(new FlutterBannerAdListener(adId, manager, this));
     adView.loadAd(request.asAdManagerAdRequest(adUnitId));
   }
