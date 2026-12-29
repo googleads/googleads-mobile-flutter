@@ -288,5 +288,38 @@ void main() {
       expect(paidEventCallback[2], PrecisionType.unknown);
       expect(paidEventCallback[3], 'USD');
     });
+
+    test('onAdFailedToLoad disposes ad', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      final errorCompleter = Completer<LoadAdError>();
+      await AppOpenAd.load(
+        adUnitId: 'test-ad-unit',
+        request: const AdRequest(),
+        adLoadCallback: AppOpenAdLoadCallback(
+          onAdLoaded: (_) => fail('Expected load to fail'),
+          onAdFailedToLoad: errorCompleter.complete,
+        ),
+      );
+
+      expect(instanceManager.adFor(0), isNotNull);
+      log.clear();
+
+      final loadAdError = LoadAdError(1, 'domain', 'message', null);
+      await TestUtil.sendAdEvent(0, 'onAdFailedToLoad', instanceManager, {
+        'loadAdError': loadAdError,
+      });
+
+      expect(instanceManager.adFor(0), isNull);
+      expect(log, <Matcher>[
+        isMethodCall('disposeAd', arguments: <dynamic, dynamic>{'adId': 0}),
+      ]);
+
+      final receivedError = await errorCompleter.future;
+      expect(receivedError.code, 1);
+      expect(receivedError.domain, 'domain');
+      expect(receivedError.message, 'message');
+    });
   });
 }
