@@ -605,6 +605,62 @@
   XCTAssertEqualObjects(returnedGetAdSizeResult.height, @2);
 }
 
+- (void)testGetAdSize_nullAd {
+  __block int resultInvokedCount = 0;
+  __block id _Nullable returnedResult;
+  FlutterResult result = ^(id _Nullable value) {
+    resultInvokedCount += 1;
+    returnedResult = value;
+  };
+
+  FlutterMethodCall *methodCall =
+      [FlutterMethodCall methodCallWithMethodName:@"getAdSize"
+                                        arguments:@{@"adId" : @(1)}];
+  [_fltGoogleMobileAdsPlugin handleMethodCall:methodCall result:result];
+
+  XCTAssertEqual(resultInvokedCount, 1);
+  XCTAssertNil(returnedResult);
+}
+
+- (void)testIsCollapsible_bannerAd {
+  FLTBannerAd *mockBannerAd = OCMClassMock([FLTBannerAd class]);
+  OCMStub([_mockAdInstanceManager adFor:[OCMArg isEqual:@1]])
+      .andReturn(mockBannerAd);
+  OCMStub([mockBannerAd isCollapsible]).andReturn(YES);
+
+  __block int resultInvokedCount = 0;
+  __block id _Nullable returnedResult;
+  FlutterResult result = ^(id _Nullable value) {
+    resultInvokedCount += 1;
+    returnedResult = value;
+  };
+
+  FlutterMethodCall *methodCall =
+      [FlutterMethodCall methodCallWithMethodName:@"isCollapsible"
+                                        arguments:@{@"adId" : @(1)}];
+  [_fltGoogleMobileAdsPlugin handleMethodCall:methodCall result:result];
+
+  XCTAssertEqual(resultInvokedCount, 1);
+  XCTAssertEqualObjects(returnedResult, @YES);
+}
+
+- (void)testIsCollapsible_nullAd {
+  __block int resultInvokedCount = 0;
+  __block id _Nullable returnedResult;
+  FlutterResult result = ^(id _Nullable value) {
+    resultInvokedCount += 1;
+    returnedResult = value;
+  };
+
+  FlutterMethodCall *methodCall =
+      [FlutterMethodCall methodCallWithMethodName:@"isCollapsible"
+                                        arguments:@{@"adId" : @(1)}];
+  [_fltGoogleMobileAdsPlugin handleMethodCall:methodCall result:result];
+
+  XCTAssertEqual(resultInvokedCount, 1);
+  XCTAssertEqualObjects(returnedResult, @NO);
+}
+
 - (void)testServerSideVerificationOptions_rewardedAd {
   // Mock having already loaded an ad
   FLTRewardedAd *mockAd = OCMClassMock([FLTRewardedAd class]);
