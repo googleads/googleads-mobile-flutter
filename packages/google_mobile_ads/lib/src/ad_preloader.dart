@@ -53,10 +53,12 @@ class PreloadConfiguration {
   });
 }
 
+typedef _PreloadedAdEntry = ({Type adType, PreloadableAd Function() createAd});
+
 /// An internal class managing the preloading of fullscreen ads.
 abstract class _AdPreloader {
-  static final Map<String, PreloadableAd Function()> _preloadedAds =
-      <String, PreloadableAd Function()>{};
+  static final Map<String, _PreloadedAdEntry> _preloadedAds =
+      <String, _PreloadedAdEntry>{};
 
   static String _getClassName<T extends PreloadableAd>() {
     if (T == InterstitialAd) {
@@ -109,7 +111,10 @@ abstract class _AdPreloader {
     required PreloadConfiguration preloadConfiguration,
     required PreloadCallback callback,
   }) async {
-    _preloadedAds[preloadId] = () => _createAd<T>(preloadConfiguration)!;
+    _preloadedAds[preloadId] = (
+      adType: T,
+      createAd: () => _createAd<T>(preloadConfiguration)!,
+    );
     instanceManager.registerPreloadCallback(preloadId, callback);
     await instanceManager.channel
         .invokeMethod<void>('MobileAds#startPreloading', <String, dynamic>{
@@ -136,8 +141,9 @@ abstract class _AdPreloader {
 
     if (res != null) {
       final String adUnitId = res['adUnitId'] as String? ?? '';
+      final _PreloadedAdEntry? entry = _preloadedAds[preloadId];
       final T? ad =
-          _preloadedAds[preloadId]?.call() as T? ??
+          (entry != null && entry.adType == T ? entry.createAd() as T : null) ??
           _createAd<T>(PreloadConfiguration(adUnitId: adUnitId)) as T?;
       if (ad != null) {
         ad.responseInfo = res['responseInfo'] as ResponseInfo?;
@@ -150,8 +156,11 @@ abstract class _AdPreloader {
 
   /// Destroys the preloader for the given [preloadId].
   static Future<void> destroy<T extends PreloadableAd>(String preloadId) async {
-    _preloadedAds.remove(preloadId);
-    instanceManager.unregisterPreloadCallback(preloadId);
+    final _PreloadedAdEntry? entry = _preloadedAds[preloadId];
+    if (entry != null && entry.adType == T) {
+      _preloadedAds.remove(preloadId);
+      instanceManager.unregisterPreloadCallback(preloadId);
+    }
     await instanceManager.channel.invokeMethod<void>(
       'MobileAds#destroyPreloader',
       <String, dynamic>{
@@ -163,10 +172,15 @@ abstract class _AdPreloader {
 
   /// Destroys all preloaders for the given class type [T].
   static Future<void> destroyAll<T extends PreloadableAd>() async {
-    _preloadedAds.removeWhere(
-      (String key, PreloadableAd Function() factory) => factory() is T,
-    );
-    instanceManager.clearAllPreloadCallbacks();
+    final List<String> keysToRemove = <String>[
+      for (final MapEntry<String, _PreloadedAdEntry> entry
+          in _preloadedAds.entries)
+        if (entry.value.adType == T) entry.key,
+    ];
+    for (final String key in keysToRemove) {
+      _preloadedAds.remove(key);
+      instanceManager.unregisterPreloadCallback(key);
+    }
     await instanceManager.channel.invokeMethod<void>(
       'MobileAds#destroyAllPreloaders',
       <String, dynamic>{'className': _getClassName<T>()},
