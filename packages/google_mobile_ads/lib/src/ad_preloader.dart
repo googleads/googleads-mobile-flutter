@@ -163,10 +163,16 @@ abstract class _AdPreloader {
 
   /// Destroys all preloaders for the given class type [T].
   static Future<void> destroyAll<T extends PreloadableAd>() async {
-    _preloadedAds.removeWhere(
-      (String key, PreloadableAd Function() factory) => factory() is T,
-    );
-    instanceManager.clearAllPreloadCallbacks();
+    _preloadedAds.removeWhere((
+      String preloadId,
+      PreloadableAd Function() factory,
+    ) {
+      if (factory() is! T) {
+        return false;
+      }
+      instanceManager.unregisterPreloadCallback(preloadId);
+      return true;
+    });
     await instanceManager.channel.invokeMethod<void>(
       'MobileAds#destroyAllPreloaders',
       <String, dynamic>{'className': _getClassName<T>()},
