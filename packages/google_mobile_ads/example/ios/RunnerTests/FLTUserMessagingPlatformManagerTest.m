@@ -33,6 +33,7 @@
   UMPConsentInformation *mockUmpConsentInformation;
   FlutterResult flutterResult;
   bool resultInvoked;
+  NSUInteger resultInvokedCount;
   id _Nullable returnedResult;
 }
 
@@ -48,9 +49,11 @@
   mockUmpConsentInformation = umpInfoClassMock;
 
   resultInvoked = false;
+  resultInvokedCount = 0;
   returnedResult = nil;
   flutterResult = ^(id _Nullable result) {
     self->resultInvoked = true;
+    self->resultInvokedCount += 1;
     self->returnedResult = result;
   };
 }
@@ -456,6 +459,64 @@
   XCTAssertEqualObjects(resultError.code, @"1");
   XCTAssertEqualObjects(resultError.details, @"domain");
   XCTAssertEqualObjects(resultError.message, @"description");
+}
+
+- (void)testShowConsentForm_missingForm {
+  FlutterMethodCall *methodCall =
+      [FlutterMethodCall methodCallWithMethodName:@"ConsentForm#show"
+                                        arguments:@{}];
+
+  [umpManager handleMethodCall:methodCall result:flutterResult];
+
+  XCTAssertEqual(resultInvokedCount, 1U);
+  XCTAssertTrue([returnedResult isKindOfClass:[FlutterError class]]);
+  FlutterError *resultError = (FlutterError *)returnedResult;
+  XCTAssertEqualObjects(resultError.code, @"0");
+  XCTAssertEqualObjects(resultError.message, @"ConsentForm#show");
+  XCTAssertNil(resultError.details);
+}
+
+- (void)testShowConsentForm_nullForm {
+  FlutterMethodCall *methodCall = [FlutterMethodCall
+      methodCallWithMethodName:@"ConsentForm#show"
+                     arguments:@{@"consentForm" : [NSNull null]}];
+
+  [umpManager handleMethodCall:methodCall result:flutterResult];
+
+  XCTAssertEqual(resultInvokedCount, 1U);
+  XCTAssertTrue([returnedResult isKindOfClass:[FlutterError class]]);
+  FlutterError *resultError = (FlutterError *)returnedResult;
+  XCTAssertEqualObjects(resultError.code, @"0");
+  XCTAssertEqualObjects(resultError.message, @"ConsentForm#show");
+  XCTAssertNil(resultError.details);
+}
+
+- (void)testShowConsentForm_disposedFormDecodedViaCodec {
+  UMPConsentForm *mockForm = OCMClassMock([UMPConsentForm class]);
+  [self addTeardownBlock:^{
+    [(id)mockForm stopMocking];
+  }];
+  OCMReject([mockForm presentFromViewController:[OCMArg any]
+                              completionHandler:[OCMArg any]]);
+
+  [umpManager.readerWriter trackConsentForm:mockForm];
+  FlutterStandardMethodCodec *codec =
+      [FlutterStandardMethodCodec codecWithReaderWriter:umpManager.readerWriter];
+  NSData *encodedCall = [codec
+      encodeMethodCall:[FlutterMethodCall
+                           methodCallWithMethodName:@"ConsentForm#show"
+                                          arguments:@{@"consentForm" : mockForm}]];
+  [umpManager.readerWriter disposeConsentForm:mockForm];
+
+  FlutterMethodCall *decodedCall = [codec decodeMethodCall:encodedCall];
+  [umpManager handleMethodCall:decodedCall result:flutterResult];
+
+  XCTAssertEqual(resultInvokedCount, 1U);
+  XCTAssertTrue([returnedResult isKindOfClass:[FlutterError class]]);
+  FlutterError *resultError = (FlutterError *)returnedResult;
+  XCTAssertEqualObjects(resultError.code, @"0");
+  XCTAssertEqualObjects(resultError.message, @"ConsentForm#show");
+  XCTAssertNil(resultError.details);
 }
 
 @end

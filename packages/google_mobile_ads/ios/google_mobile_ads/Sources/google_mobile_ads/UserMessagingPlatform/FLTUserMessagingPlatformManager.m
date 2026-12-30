@@ -18,6 +18,9 @@
 #import "FLTUserMessagingPlatformReaderWriter.h"
 #include <UserMessagingPlatform/UserMessagingPlatform.h>
 
+// Use 0 for error code internal to the Flutter plugin.
+static NSString *const kInternalErrorCode = @"0";
+
 @implementation FLTUserMessagingPlatformManager {
   NSObject<FlutterPluginRegistrar> *_registrar;
   FlutterMethodChannel *_methodChannel;
@@ -164,18 +167,25 @@
     result([[NSNumber alloc] initWithBool:isAvailable]);
   } else if ([call.method isEqualToString:@"ConsentForm#show"]) {
     UMPConsentForm *consentForm = call.arguments[@"consentForm"];
-    [consentForm
-        presentFromViewController:self.rootController
-                completionHandler:^(NSError *_Nullable error) {
-                  if ([FLTAdUtil isNull:error]) {
-                    result(nil);
-                  } else {
-                    result([FlutterError
-                        errorWithCode:[[NSString alloc] gma_initWithInt:error.code]
-                              message:error.localizedDescription
-                              details:error.domain]);
-                  }
-                }];
+    if ([FLTAdUtil isNotNull:consentForm]) {
+      [consentForm
+          presentFromViewController:self.rootController
+                  completionHandler:^(NSError *_Nullable error) {
+                    if ([FLTAdUtil isNull:error]) {
+                      result(nil);
+                    } else {
+                      result([FlutterError
+                          errorWithCode:[[NSString alloc]
+                                            gma_initWithInt:error.code]
+                                message:error.localizedDescription
+                                details:error.domain]);
+                    }
+                  }];
+    } else {
+      result([FlutterError errorWithCode:kInternalErrorCode
+                                 message:@"ConsentForm#show"
+                                 details:nil]);
+    }
   } else if ([call.method isEqualToString:@"ConsentForm#dispose"]) {
     UMPConsentForm *consentForm = call.arguments[@"consentForm"];
     if ([FLTAdUtil isNotNull:consentForm]) {
